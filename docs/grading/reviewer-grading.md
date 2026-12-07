@@ -1,6 +1,6 @@
 # Reviewer Grading Formula
 
-> version 1.0, created by 嚴偉哲(@Mars-1114)
+> version **1.0**, created by **嚴偉哲(@Mars-1114)**
 
 ## Description
 This algorithm detects the outliers of the voting results using:

@@ -1,6 +1,6 @@
 # Database Table Description
 
-> version 1.0, created by 嚴偉哲(@Mars-1114)
+> version **1.0**, created by **嚴偉哲(@Mars-1114)**
 
 ## Student
 Students enrolled for this course.
