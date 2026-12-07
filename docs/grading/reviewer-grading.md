@@ -68,9 +68,9 @@ Here, $t$ represents the base support of $B$-voters to the 2 extremes ($A$ and $
 > **Explanation:**
 > The objective is to satisfy the following rules:
 > 1. Reviewers with the same opinion always give ***full support***.
-> 2. Support for opposite opinions decreases as entropy decreases—that is, as peer agreement increases.
+> 2. Support for opposite opinions decreases as entropy decreases — that is, as peer agreement increases.
 >   - **Example 1:**  Voting distribution is $P^{(k)}_{iA} = 1$, $P^{(k)}_{iB} = 0$, $P^{(k)}_{iC} = 0$. For an examined reviewer who votes $A$, students that vote $A$ gives ***100% support***; those who vote $C$ gives ***0% support***; the rest ($B$-voters) gives somewhere inbetween.
->   - Example 2: Voting distribution is $P^{(k)}_{iA} = \frac{1}{3}$, $P^{(k)}_{iB} = \frac{1}{3}$, $P^{(k)}_{iC} = \frac{1}{3}$. For an examined reviewer who votes $A$, students that vote $A$, $B$, or $C$ should all give ***100% support***.
+>   - **Example 2:** Voting distribution is $P^{(k)}_{iA} = \frac{1}{3}$, $P^{(k)}_{iB} = \frac{1}{3}$, $P^{(k)}_{iC} = \frac{1}{3}$. For an examined reviewer who votes $A$, students that vote $A$, $B$, or $C$ should all give ***100% support***.
 
 > **Note:**
 > - We use $t = 0.25$ in this version of implementation. This parameter can be adjusted according to needs.
