@@ -140,12 +140,12 @@ Record the absence of the student.
     - If `Absence.leave` is `1`, set `ReviewerGrade.grade` to be `null`.
     - If the reviewer with `Absence.leave = 0` in the current week appears in `Absence`, set `ReviewerGrade.grade` to be `75`.
     - If the number of rows of `Presenter` not in `Absence` is `1` (filter by `Presenter.week`), set `ReviewerGrade.grade` to be `100`.
-    - Otherwise, use the support score formula documented in `/docs/grading/reviewer-grading.md`.
+    - Otherwise, use the support score formula documented in [`/docs/grading/reviewer-grading.md`](/docs/grading/reviewer-grading.md).
 - **System** inserts rows to `PresenterGrade` based on the following order:
     - If `Absence.leave` is `1`, set `PresenterGrade.grade` to be `null`.
     - If the presenter appears in `Absence` and `Absence.leave = 0`, set `PresenterGrade.grade` to be `0`.
     - If the number of rows of `Presenter` not in `Absence` is `1` (filter by `Presenter.week`), set `PresenterGrade.grade` to be `100`.
-    - Otherwise, use the voting score formula documented in `/docs/grading/presenter-grading.md`. (Includes only reviewers with `ReviewerGrade.grade` being `100`)
+    - Otherwise, use the voting score formula documented in [`/docs/grading/presenter-grading.md`](/docs/grading/presenter-grading.md). (Includes only reviewers with `ReviewerGrade.grade` being `100`)
 - **TA** can also review reviewer's `FormSubmission.comment` and update `ReviewerGrade.grade` to be `100`. This should trigger an update to the `PresenterGrade` as well.
 
 ## 5. Leave Approval
