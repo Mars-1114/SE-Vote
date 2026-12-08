@@ -136,7 +136,8 @@ $$
 If a reviewer's $L_{ij}$ is above $0.3815$, they receive $100$ for that week; otherwise, they receive $60$.
 
 > **Notice:** \
-> Implementation uses unrounded $L_{ij}$ to compare.
+> Implementation uses unrounded $L_{ij}$ to compare. \
+> This procedure is one-pass, meaning it doesn't recompute the support score after flagging the outliers.
 
 > **Note:** \
 > This threshold is chosen from the experiment using synthetic dataset ($n = 6800$) combining set distributions with labelled lazy reviewers who vote randomly.
