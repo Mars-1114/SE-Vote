@@ -65,7 +65,7 @@ $$
 
 Here, $t$ represents the base support of $B$-voters to the 2 extremes ($A$ and $C$).
 
-> **Explanation:**
+> **Explanation:** \
 > The objective is to satisfy the following rules:
 > 1. Reviewers with the same opinion always give ***full support***.
 > 2. Support for opposite opinions decreases as entropy decreases — that is, as peer agreement increases.
@@ -95,10 +95,10 @@ $$
 v^{(k)}_{iC}(x) = \max(0, 1 - \beta^{(k)}_{iC}(1 - \bar{H}^{(k)}_i)(x + 1))
 $$
 
-> **Explanation:**
+> **Explanation:** \
 > If $P^{(k)}_{iA}$ is way higher than $P^{(k)}_{iC}$, we can naturally assume the opinion of $B$-voters leans towards $A$-voters rather than $C$-voters.
 
-> **Note:**
+> **Note:** \
 > If both $P^{(k)}_{iA}$ and $P^{(k)}_{iC}$ are $0$, set $\beta^{(k)}_{iA} = \beta^{(k)}_{iC} = 0.5$.
 
 ### 4. Support Score
@@ -135,10 +135,10 @@ $$
 
 If a reviewer's $L_{ij}$ is above $0.3815$, they receive $100$ for that week; otherwise, they receive $60$.
 
-> **Notice:**
+> **Notice:** \
 > Implementation uses unrounded $L_{ij}$ to compare.
 
-> **Note:**
+> **Note:** \
 > This threshold is chosen from the experiment using synthetic dataset ($n = 6800$) combining set distributions with labelled lazy reviewers who vote randomly.
 > We pick the threshold with the maximum $F_{0.5}$ score.
 > The experiment is conducted by *GPT-6 Luna (XHigh)*.
