@@ -15,6 +15,7 @@ This algorithm takes the vote result of the reviewers to calculate the grade of 
 - $B$ - Does not receive a vote. ($U - (A \cup C)$)
 - $X$ - The vote rating set $\{A, B, C\}$
 - $N$ - Number of contributing reviewers. Meaning the reviewer is not excluded from presenter grading.
+- $M$ - Number of participating presenters.
 
 ## Procedure
 ### 1. Data Collection
@@ -44,16 +45,35 @@ S_i = P_{iA} \times f(A) + P_{iB} \times f(B) + P_{iC} \times f(C)
 $$
 
 > **Note:** \
-> The mapping $f(x)$ can be configured in `/apps/SE-form-backend/application.yaml` according to needs.
+> The mapping $f(x)$ can be configured in `/apps/SE-form-backend/application.yaml` according to needs. \
+> It is recommended that $f(C)$ be at least 70 (passing grade for master students).
 
-### 3. Adjustment
-Given the group of presenters of that week $P = \{i_1, i_2, ..., i_m\}$. If:
+### 3. Score Adjustment
+Given the group of presenters of that week $P = \{i_1, i_2, ..., i_M\}$. If
 
 $$
 S_i < 90, \forall i \in P
 $$
 
-, then shift the score of all presenters so that the presenter with the highest score receives $90$.
+, shift the score of all presenters such that the presenter with the highest score receives $90$.
+
+Formally speaking, find the maximum $S_i$ among $P$:
+
+$$
+S_{max} = \max_{i \in P}{S_i}
+$$
+
+Then, compute the difference between $S_{max}$ and $90$ to get the shifting magnitude.
+
+$$
+\Delta{S} = 90 - S_{max}
+$$
+
+Finally, shift all $S_i$:
+
+$$
+S'_i = S_i + \Delta{S}
+$$
 
 > **Note:** \
-> The threshold $90$ can also be configured in `/apps/SE-form-backend/application.yaml`.
+> The threshold $90$ can be configured in `/apps/SE-form-backend/application.yaml` as well.
