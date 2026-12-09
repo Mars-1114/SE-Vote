@@ -22,3 +22,5 @@ apps/SE-form-backend/src/main/resources/static/
 packages/mock-file-generator/__pycache__/config.cpython-312.pyc
 packages/mock-file-generator/students/*.txt
 apps/backend-output/
+
+.agent/
