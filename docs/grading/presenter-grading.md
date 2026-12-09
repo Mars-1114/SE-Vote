@@ -2,10 +2,14 @@
 
 > version **1.0**, created by **嚴偉哲(@Mars-1114)**
 
+> **V1.0 Note:** \
+> This formula replaces the previous presenter grading procedure. Include only ballots from reviewers whose final weekly `ReviewerGrade.grade = 100`, including TA overrides. Do not apply the previous per-presenter z-score outlier filter. Compute the weighted average from these ballots, then apply the weekly score adjustment.
+
 ## Description
-This algorithm takes the vote result of the reviewers to calculate the grade of the presenter. Only the unflagged reviewers is used.
+This algorithm takes the vote result of the reviewers to calculate the grade of the presenter. Only reviewers whose final weekly grade is 100 is used.
 
 ## Assumption
+- The number of participating presenters is between 2 and 4.
 - The number of participating reviewers is more than 50.
 - The grading procedure for reviewers finishes before this.
 - The configuration file `/apps/SE-form-backend/application.yaml` is set up readily.
@@ -44,36 +48,39 @@ $$
 S_i = P_{iA} \times f(A) + P_{iB} \times f(B) + P_{iC} \times f(C)
 $$
 
+> **Constraints:** \
+> Logically, $100 \ge f(A) > f(B) > f(C) \ge 0$. \
+> It is recommended that $f(C)$ be at least $70$ (passing grade for master students).
+
 > **Note:** \
 > The mapping $f(x)$ can be configured in `/apps/SE-form-backend/application.yaml` according to needs. \
-> It is recommended that $f(C)$ be at least 70 (passing grade for master students).
 
 ### 3. Score Adjustment
-Given the group of presenters of that week $P = \{i_1, i_2, ..., i_M\}$. If
+Given the group of partifipating presenters of that week $P = \{i_1, i_2, ..., i_M\}$. If the grade of all presenters are below a target threshold $T$:
 
 $$
-S_i < 90, \forall i \in P
+S_i < T, \forall i \in P
 $$
 
-, shift the score of all presenters such that the presenter with the highest score receives $90$.
+, shift the score of all presenters such that the presenter with the highest score receives $T$.
 
-Formally speaking, find the maximum $S_i$ among $P$:
-
-$$
-S_{max} = \max_{i \in P}{S_i}
-$$
-
-Then, compute the difference between $S_{max}$ and $90$ to get the shifting magnitude.
+Formally speaking, 
 
 $$
-\Delta{S} = 90 - S_{max}
+\Delta = \max(0, T - \max_{i \in P}{S_i})
+$$
+$$
+S'_i = S_i + \Delta
 $$
 
-Finally, shift all $S_i$:
+, where $T$ is the target threshold.
 
-$$
-S'_i = S_i + \Delta{S}
-$$
+> **Constraints:** \
+> To make this adjustment functional, $f(A) > T > f(B)$.
+
+> **Notice:** \
+> The score must be recalculated when a reviewer's score is overwritten to 100. \
+> Implementation uses unrounded values to compare.
 
 > **Note:** \
-> The threshold $90$ can be configured in `/apps/SE-form-backend/application.yaml` as well.
+> The target threshold $T$ can be configured in `/apps/SE-form-backend/application.yaml` as well.
