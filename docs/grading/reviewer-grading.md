@@ -2,6 +2,9 @@
 
 > version **1.0**, created by **嚴偉哲(@Mars-1114)**
 
+> **V1.0 Note:** \
+> This formula replaces the previous z-score filter. Do not apply the old formula.
+
 ## Description
 This algorithm detects the outliers of the voting results using:
 1. Peer support score
