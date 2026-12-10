@@ -4,6 +4,8 @@ Status: planning only; no application changes authorized by this document.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
+T01 completed on 2026-12-10: policy decisions, endpoint disposition, payload examples and CSV contracts are recorded below. These are implementation contracts, not existing API behavior. Application implementation has not started.
+
 ## 1. Requirements and boundaries
 
 Authoritative repository sources:
@@ -16,7 +18,7 @@ Confirmed conversation decisions supplement those documents:
 
 1. The database is empty and resets annually. Build a fresh schema; no historical transformation, backfill, or old-client compatibility project is required.
 2. A voting ballot selects exactly one best and one different worst presenter. Every other participating presenter implicitly receives B. Only participating presenters for the same week are selectable.
-3. Determine participation from scheduled presenters minus same-week `Absence` records, regardless of leave approval. Zero participating presenters means no class and no reviewer absence detection or reviewer grading; one means roll call; two to four means voting. Registration enforces the maximum of four. TAs record presenter absences through APIs before reviewers submit.
+3. Determine participation from scheduled presenters minus same-week `Absence` records, regardless of leave approval. Zero participating presenters means no class and no reviewer absence detection or reviewer grading; still record 0 for scheduled presenters with unexcused absence and NULL for those with approved leave. One participating presenter means roll call; two to four means voting. Registration enforces the maximum of four. TAs record presenter absences through APIs before reviewers submit.
 4. Use UTC+08:00 consistently. TAs follow the revised manual; do not add a persisted session state machine, approval gate, or session-status table.
 5. Determine reviewer attendance before calculating grades. Insert a missing absence once per student/week; an existing approved leave must never be reset by repeated attendance detection.
 6. Count unexcused absences through the graded week. The second absence disqualifies immediately. Keep the student and reviewer records; update qualification instead of deleting students.
@@ -24,8 +26,11 @@ Confirmed conversation decisions supplement those documents:
 8. Support uses eligible, present reviewers, with leave-one-reviewer-out peer distributions. Use t = 0.25, zero entropy terms = 0, and beta A = beta C = 0.5 when peer A+C probability is zero. Run one pass; do not recompute support after detecting outliers. Unrounded L <= 0.3815 gives 60; otherwise 100. Store supportA/supportC, not L. Non-calculated supports remain NULL.
 9. Presenter grades use ballots whose final weekly reviewer grade equals 100, including TA overrides. No previous z-score filter remains in either grading path. Map A/B/C to 100/85/70 by default, then apply one common shift: delta = max(0, T - max(raw presenter scores)), with default T = 90. Configuration must satisfy 100 >= f(A) > f(B) > f(C) >= 0 and f(A) > T > f(B).
 10. Presenter approved leave = NULL; unexcused absence = 0; a participating presenter in roll call = 100. These direct grades are outside the voting adjustment group.
-11. A TA reviewer override to 100 changes ballot inclusion and triggers recalculation of the entire participating presenter group from original ballots, including the common adjustment.
+11. A TA reviewer override to 100 is permitted only for a present, qualified reviewer with a valid voting ballot and a support-formula grade of 60. It cannot override attendance-based 75, disqualification-based 0, or approved-leave NULL. The override changes ballot inclusion and triggers recalculation of the entire participating presenter group from original ballots, including the common adjustment; support evidence is preserved.
 12. Assume more than 50 eligible participating reviewers and at least one surviving ballot under the agreed 2–4-presenter conditions. Do not invent a fallback grade or extra attendance policy for conditions outside these assumptions.
+13. Complete full reviewer grading before TA overrides. The manual forbids repeating full reviewer grading/conclusion after an override; subsequent presenter-only recalculation preserves final reviewer grades. Do not add an override marker or persisted lifecycle state to support a prohibited sequence.
+14. The manual excludes marking a reviewer absent and approving leave for a week in which they already submitted a valid ballot. Do not define ballot withdrawal or peer-population recalculation for that excluded sequence. Same-week leave approval for genuinely absent reviewers still follows the qualification and grade rules above.
+15. Retain unrounded calculation precision in grade storage. Compare thresholds and calculate the presenter shift using unrounded values. Format non-NULL grades for display and export to exactly one decimal place using half-up rounding, applied once at the output boundary. Never feed formatted grades back into calculations. This grade-formatting rule does not round supportA/supportC to one decimal.
 
 Out of scope: final semester attendance averages, an admin dashboard, historical data migration, new late-submission/appeal policies, and proving the threshold experiment's research claims. Existing account pages and the 200-character optional comment remain unless a requirement says otherwise.
 
@@ -55,27 +60,430 @@ Paths below are relative to the repository. Backend Java paths share `apps/SE-fo
 
 Inspection was read-only. No build, test, dependency installation, database creation, or schema reset was run while preparing this plan.
 
-## 3. Remaining contradictions and decisions
+## 3. T01 decisions and API/CSV contracts
 
-Do not silently resolve the following by adding new grading policy. T01 records the resolution; unaffected foundational work can proceed without blocking on unrelated items.
+C1–C5 are resolved by the user's confirmation on 2026-12-10. These decisions supplement the source documents until the corresponding specification/manual wording is updated. No policy clarification remains open in this list.
 
-| ID | Evidence and issue | Required resolution / affected work |
+| ID | Original issue | Confirmed resolution / affected work |
 | --- | --- | --- |
-| C1 | Presenter section 3 says all raw scores are below 90, but its equation uses configurable T. Its notice also refers to comparing reviewer L, which is not used by presenter adjustment. | Confirmed configurable target takes precedence: document the trigger as max(raw scores) < T, default 90. Correct the copied precision notice. Presenter rounding/storage/export precision is still unspecified; decide before introducing quantization (T08/T12). |
-| C2 | The workflow permits a comment-based override to 100 without restricting the original grade, while other confirmed rules assign disqualified reviewers 0 and approved leaves NULL. | Specify whether override is only for present support-flagged reviewers, or can override direct attendance/disqualification results. Also specify behavior if no valid ballot exists. Do not fabricate a ballot or broaden override precedence (T09/T10). |
-| C3 | There is no override marker in the schema; reviewer formula recomputation would overwrite a manual 100. The manual lifecycle is assumed, but behavior on a repeated full conclude after override is unspecified. | Decide whether manual procedure forbids that sequence or overrides must persist through regrading. Do not add an override column/table without agreement (T09/T14). Presenter-only recalculation must always preserve final reviewer grades. |
-| C4 | Leave approval updates qualification and the reviewer's grade, but the documents do not specify undoing a valid same-week submission if such a reviewer is later marked on leave. That would affect the support peer population. | Either make this an excluded sequence in the manual, or define the same-week recalculation scope. Late appeals remain out of scope; do not introduce multiweek appeal handling (T09/T14). |
-| C5 | Zero participating presenters means no class; confirmed decisions skip reviewer attendance and grading. With scheduled presenters all absent, the workflow separately assigns absent-presenter 0/NULL. | Clarify whether those scheduled presenter direct grades are still recorded for a cancelled week. No-class must never mark reviewers absent regardless of this answer (T09). |
+| C1 — resolved | The target wording and precision notice were inconsistent; storage/output precision was unspecified. | The latest presenter document now uses configurable T and unrounded comparisons. Default T remains 90. Store unrounded grades; display/export non-NULL grades to one decimal using half-up rounding, without double rounding. Keep supports at calculation precision (T02/T08/T11/T12). |
+| C2 — resolved | The comment-based override did not identify eligible original grades or require a ballot. | Override only present, qualified reviewers with a valid voting ballot and a support-based grade of 60. Set that grade to 100 and recalculate all participating presenter grades. Attendance 75, disqualification 0, approved-leave NULL and missing-ballot cases are ineligible (T09/T10/T14). |
+| C3 — resolved | Repeating full grading could overwrite an override, and there is no override marker. | Manual procedure requires full grading before overrides and forbids repeating full reviewer grading/conclusion afterward. Presenter-only recalculation preserves final reviewer grades. No override column/table or lifecycle state is added (T09/T14). |
+| C4 — resolved | Approving leave after a valid submission would change the support peer population. | Exclude marking a valid-ballot submitter absent and approving leave for that same week from the manual procedure. No ballot-withdrawal or peer-recalculation policy is added for this unsupported sequence. Genuine absence/leave corrections remain supported within the week (T09/T14). |
+| C5 — resolved | All scheduled presenters could be absent even though no class means no reviewer attendance or grading. | Still record scheduled presenter grades: unexcused absence = 0, approved leave = NULL. Do not create reviewer absence or grade rows for that cancelled class. With no scheduled presenters there are no presenter grade rows to create (T09/T14). |
 
-Technical contract choices to document, not new grading policies: route names, obsolete route disposition, integer week serialization, UTF-8 CSV headers/NULL representation, and final decimal display precision. Retain current valid-submission replacement behavior unless the contract decision changes it. No new session states or automatic closing scheduler are needed.
+Sections 3.1–3.9 complete the technical contract draft requested for T01. Route naming, HTTP status codes, output schemas and CSV syntax below are technical design choices; C1–C5 and section 1 remain the grading requirements. Retain current valid-submission replacement behavior. There is no old-client compatibility layer, new session state or automatic closing scheduler. Applying this plan to source code and updating the final TA manual remain later tasks.
+
+### Confirmed grading decision table
+
+Apply the no-class branch first. For a class that takes place, reviewer rows below are evaluated in order.
+
+| Case | Reviewer result | Presenter result / override consequence |
+| --- | --- | --- |
+| No participating presenters | No reviewer absence detection or grade rows | Scheduled absent presenters: 0 unexcused, NULL approved leave |
+| Reviewer disqualified through this week, including the second unexcused absence | 0; supports NULL | No ballot contribution; not eligible for override |
+| Qualified reviewer with approved leave | NULL; supports NULL | No ballot contribution; not eligible for override |
+| Qualified reviewer absent this week without approved leave | 75; supports NULL | No ballot contribution; not eligible for override |
+| Qualified attending reviewer in roll call | 100; supports NULL; choices NULL | Participating presenter gets 100; absent presenters retain 0/NULL |
+| Qualified attending reviewer in voting, unrounded L <= 0.3815 | 60, with calculated supports | Ballot excluded until an eligible TA override |
+| Qualified attending reviewer in voting, unrounded L > 0.3815 | 100, with calculated supports | Ballot included in weighted averages and common adjustment |
+| TA overrides eligible support-based 60 to 100 after full grading | 100; existing supports preserved | Include ballot and recalculate the entire participating presenter group only |
+
+In voting mode, presenter direct grades remain 0 for unexcused absence and NULL for approved leave; neither is shifted. All display/export grade values use the confirmed output rounding rule, and NULL remains distinct from 0.0.
+
+### 3.1 Common API conventions
+
+- Base path `/api`; canonical new resource paths have no trailing slash. JSON uses camelCase. Except roster file upload, request bodies use `application/json`.
+- IDs are nonempty strings, never numbers; preserve leading zeros. Weeks and presentation orders are positive JSON integers. Path weeks use decimal integer syntax; body weeks are not quoted strings. Boolean classType maps false to in-service and true to daytime. Boolean leave/isQualified are JSON booleans, not 0/1 strings.
+- Bind reviewer identity from the bearer token. Ballot requests never accept reviewerId, submitterId, mode, grade, supports or client timestamps. Reject unexpected/read-only body fields with 400 rather than trusting them. Path week is authoritative; payloads do not duplicate it.
+- PUBLIC means no token; REVIEWER means a token whose subject has a Reviewer record; ADMIN means configured admin authority. An admin token having USER authority is not a reviewer ballot identity. Reads requiring REVIEWER remain available to a disqualified reviewer; submission additionally requires current qualification. No presenter self-check-in is added.
+- All current-week calculations and generated timestamps use fixed UTC+08:00. Timestamp text is ISO 8601 with explicit offset and seconds, for example `2026-12-10T14:05:09+08:00`; serialize at second precision. Generate submissionDateTime on the server for each successful create/replacement. This is the new contract, replacing browser-supplied local time.
+- Mode is derived, not stored: `NO_CLASS`, `ROLL_CALL`, or `VOTING`. A response mode is a view of the schedule/absence data, not a lifecycle state.
+- Successful resource reads/writes return their JSON representation directly; list responses use an `items` array and a `week` field where applicable. Bodyless success is 204. Resource PUT operations return 200 for create or replacement to keep client retries simple. Student POST creates return 201. No response exposes password hashes or secret configuration.
+- JSON `grade` is the unrounded stored number or literal null. Add `gradeDisplay` as a string with exactly one decimal using half-up rounding, or literal null. Example: `{"grade":88.25,"gradeDisplay":"88.3"}`; never stringify the raw grade or convert null to 0. Support values are unrounded JSON numbers or null and do not use one-decimal grade formatting. L is neither stored nor returned.
+- An empty result list is `items: []`. A missing individual row is 404, not a fabricated null-grade row. A persisted null grade represents the documented approved-leave result. Reads and exports do not create missing grade rows or run grading implicitly.
+- Reuse the existing JWT login mechanism. No persisted override/session flag, appeal scheduler, or new grade policy is introduced. TAs enforce the supported submission/conclude/override/leave order through the manual. Do not promise server detection of a full regrade after an override, because no override marker exists.
+
+Error envelope:
+
+```json
+{
+  "error": {
+    "code": "INVALID_BALLOT",
+    "message": "Best and worst presenters must be different.",
+    "details": [{"field":"worstPresenterId","reason":"must differ from bestPresenterId"}]
+  }
+}
+```
+
+Use 400 for malformed/type-invalid JSON or CSV (`INVALID_REQUEST`, `INVALID_CSV`); 401 for invalid/missing credentials (`UNAUTHENTICATED`); 403 for wrong role or unqualified submission (`FORBIDDEN`, `REVIEWER_DISQUALIFIED`); 404 for missing records (`NOT_FOUND`); 409 for resource conflicts such as duplicate student, presenter registration overflow or no-class submission (`DUPLICATE_STUDENT`, `PRESENTER_LIMIT_EXCEEDED`, `NO_CLASS`); 422 for a structurally valid but invalid ballot or ineligible override (`INVALID_BALLOT`, `OVERRIDE_NOT_ELIGIBLE`); 500 for unexpected persistence/export failures (`INTERNAL_ERROR`, `EXPORT_FAILED`). Return field/CSV-row details where useful and no stack traces or secrets. A mathematical precondition failure must fail the operation without partial results, never invent a fallback grade; the agreed sufficient-reviewer assumptions remain the operating contract.
+
+### 3.2 Endpoint inventory and legacy disposition
+
+New routes are the canonical contract for the replacement application; removed legacy routes have no aliases and no mutating handlers. They may return normal 404/405 routing errors. Do not retain old paths that silently apply the z-score algorithm or delete disqualified students.
+
+| Access | Method and new/retained path | Purpose / old endpoint disposition |
+| --- | --- | --- |
+| PUBLIC | `POST /api/auth/login` | Retain username/password login and token response; reviewer hashes now come from Reviewer. |
+| REVIEWER or ADMIN | `GET /api/auth/me` | Retain with role-aware response below; admin does not need a Student row. |
+| PUBLIC | `GET /api/info/email/ta` | Retain `{"email":"ta@example.edu"}`. |
+| PUBLIC | `GET /api/info/week/current` | Retain path; return `{"week":14}` with integer week, calculated in UTC+8. |
+| REVIEWER | `POST /api/password/change` | Retain `{oldPassword,newPassword}`; 204 on success. Uses authenticated Reviewer credentials. |
+| ADMIN | `POST /api/password/reset` | Retain `{studentId}` to identify a Reviewer; 204. Reset hash to configured existing default `000000`, preserve qualification. |
+| ADMIN | `POST /api/students` | Replace `POST /api/student/`; create student and corresponding Reviewer if daytime. |
+| ADMIN | `POST /api/students/import` | Replace `POST /api/student/batch`; multipart field `file`, exact roster columns below. |
+| ADMIN | `GET /api/students` and `GET /api/students/{studentId}` | List/read profiles without hashes. Replace singular student lookup. |
+| ADMIN | `PATCH /api/students/{studentId}` | Replace `PUT /api/student/`; update name/email only, not role/qualification/credentials. |
+| ADMIN | `DELETE /api/students/{studentId}` | Replace existing explicit manual student-delete operation, not eligibility handling. Return 204 only when no schedule, ballot, absence or grade references exist; otherwise 409 `STUDENT_IN_USE`. Never cascade historical course records. Delete an otherwise unreferenced dependent Reviewer with the student in one transaction. |
+| ADMIN | `GET /api/weeks/{week}/presenters` | Replace admin `GET /api/presenter/{week}` and presenter participation read. Return the full schedule with derived attendance/participation. |
+| ADMIN | `PUT /api/weeks/{week}/presenters/{presenterId}` | Replace single presenter POST; create/update schedule entry's presentOrder, before class per manual. |
+| ADMIN | `POST /api/weeks/{week}/presenters/batch` | Replace presenter batch POST; transactional batch registration, shared weekly maximum of four. |
+| REVIEWER | `GET /api/weeks/{week}/context` | Replace reviewer `GET /api/presenter/` plus client-side participation/mode inference. Also supplies current user's qualification and existing submission. |
+| REVIEWER | `PUT /api/weeks/{week}/submission` | Replace `POST /api/form-processing/`; create/replace authenticated reviewer's compact ballot or roll-call submission. |
+| ADMIN | `GET /api/weeks/{week}/submissions` | Read all stored submissions/comments for TA review. No grade or attendance mutation. |
+| ADMIN | `PUT /api/weeks/{week}/presenters/{presenterId}/absence` | Replace `POST /api/presenter/participants`; insert absence with leave=false only if absent row is missing, otherwise leave unchanged. No request body. |
+| ADMIN | `GET /api/weeks/{week}/absences` | Read same-week Absence records, no qualification mutation. |
+| ADMIN | `PUT /api/weeks/{week}/absences/{studentId}/leave` | Approve existing absence using `{"leave":true}`; recount qualification and update applicable existing grade as documented. No leave-revocation feature is added. |
+| ADMIN | `POST /api/weeks/{week}/conclude` | Replace weekly `POST /api/grade/save/batch/{week}`, mutating `GET /api/form-processing/participant/{week}`, and destructive `GET /api/student/eligibility`. Bodyless operation performs attendance/qualification before reviewer grades, then presenter grades. |
+| ADMIN | `GET /api/weeks/{week}/reviewer-grades` and `GET /api/weeks/{week}/presenter-grades` | Read the new weekly result sets, without recalculation. |
+| ADMIN | `PUT /api/weeks/{week}/reviewer-grades/{reviewerId}/override` | Replace arbitrary `PUT /api/grade/update/reviewer`; accept only `{"grade":100}` under C2 and recalculate all participating presenters atomically. |
+| ADMIN | `POST /api/weeks/{week}/presenter-grades/recalculate` | Presenter-only recalculation from final reviewer grades and original ballots; bodyless, preserves all ReviewerGrade fields. |
+| ADMIN | `POST /api/weeks/{week}/exports/{kind}` | Replace all four legacy GET export routes; writes a CSV under the configured server output directory and returns metadata. Kinds defined in section 3.7. |
+
+Explicit removals: `POST /api/grade/save` (single-presenter grading), `PUT /api/grade/update/presenter` (arbitrary presenter grade editing is not part of the confirmed workflow), all `/api/form-score` CRUD (derived votes have no independent mutable records), old singular `/api/student` routes, old `/api/presenter` routes, old `/api/form-processing` routes, old `/api/grade` routes and old `/api/export` routes. Roster deletion remains an explicit, reference-checked operation above; it is never used for disqualification. Presenter absence is recorded by the TA, not by a presenter login. Leave approval changes absence results, not presenter participation membership.
+
+### 3.3 Identity, initialization and schedule payloads
+
+Login request and response remain:
+
+```json
+{"username":"115502001","password":"000000"}
+```
+
+```json
+{"token":"<jwt>"}
+```
+
+`GET /api/auth/me` for a reviewer (role names omit Spring's internal `ROLE_` prefix):
+
+```json
+{
+  "username":"115502001",
+  "roles":["USER"],
+  "studentId":"115502001",
+  "name":"Reviewer One",
+  "classType":true,
+  "isQualified":true
+}
+```
+
+For an admin, `roles` contains `ADMIN`; `username` is the token subject and studentId/name/classType/isQualified are all null. Additional existing USER authority on an admin token does not supply a Reviewer identity. Qualification here is current eligibility, not a substitute for the through-week absence count used by grading.
+
+Create student (`POST /api/students`):
+
+```json
+{"studentId":"115502001","name":"Reviewer One","classType":true,"email":"reviewer1@example.edu"}
+```
+
+201 response:
+
+```json
+{"studentId":"115502001","name":"Reviewer One","classType":true,"email":"reviewer1@example.edu"}
+```
+
+Student create rejects a duplicate ID with 409; it must not reset an existing password or qualification. Roster import is atomic with the same duplicate rule: reject duplicate IDs within the file or against the existing roster, report row numbers, and insert nothing on failure. A successful import returns 201 with `{"studentsCreated":3,"reviewersCreated":2}`. These are import mechanics, not a change to grading policy. Use the existing hashed default only when creating a new Reviewer.
+
+`PATCH /api/students/115502001` accepts `{"name":"Updated Name","email":"updated@example.edu"}` and returns the full profile, 200. Either field may be omitted to leave it unchanged; explicit null or unknown fields are rejected. Student reads use the same profile shape; lists return `{"items":[...]}`.
+
+Register a presenter (`PUT /api/weeks/14/presenters/115552001`):
+
+```json
+{"presentOrder":1}
+```
+
+200 response:
+
+```json
+{"presenterId":"115552001","week":14,"presentOrder":1,"presenterName":"Presenter One","participating":true,"leave":null}
+```
+
+The student must exist and be in-service. `participating` is false exactly when the same student/week has an Absence row. `leave` is null if no absence exists, false for unexcused absence, true for approved leave; it is not an attendance flag for non-absent students. Schedule writes never create a grade or erase an absence. TAs complete schedule edits before class, as already assumed.
+
+Batch registration (`POST /api/weeks/14/presenters/batch`):
+
+```json
+{"presenters":[{"presenterId":"115552001","presentOrder":1},{"presenterId":"115552002","presentOrder":2}]}
+```
+
+Return 200 with `{"week":14,"items":[...]}` using the presenter representation above. Batch updates/creates those IDs atomically rather than replacing the entire schedule. Duplicate IDs in a batch are 400. Validate the resulting weekly schedule, including already registered rows, has at most four presenters; reject overflow without partial writes. Sort presenter lists by presentOrder then presenterId for deterministic output. A positive presentOrder is required; no new unique-order database constraint is implied by this draft.
+
+### 3.4 Weekly reviewer context and submission payloads
+
+`GET /api/weeks/14/context` (REVIEWER):
+
+```json
+{
+  "week":14,
+  "mode":"VOTING",
+  "reviewer":{"reviewerId":"115502001","isQualified":true},
+  "canSubmit":true,
+  "presenters":[
+    {"presenterId":"115552001","presenterName":"Presenter One","presentOrder":1},
+    {"presenterId":"115552002","presenterName":"Presenter Two","presentOrder":2}
+  ],
+  "submission":null
+}
+```
+
+Only participating presenters appear in this context. An existing `submission` contains the canonical stored representation below, not a grade. `canSubmit` is derived from current qualification and a class-taking-place mode; it is not a persisted state or a promise that submission cannot fail validation. The server rechecks qualification/choices on every PUT, including for stale JWTs. Approved leave is handled by the manual's no-valid-ballot restriction, not a new online leave/submission state machine.
+
+For roll call, mode=`ROLL_CALL`, one participating presenter is listed, and a qualified reviewer has canSubmit=true. For no class: mode=`NO_CLASS`, presenters=[], canSubmit=false, and no reviewer absence/grade creation. An unqualified reviewer can read context but has canSubmit=false in either class mode. A fetch/network failure is not a NO_CLASS response.
+
+Voting `PUT /api/weeks/14/submission`:
+
+```json
+{"bestPresenterId":"115552001","worstPresenterId":"115552002","comment":"Clear examples today."}
+```
+
+200 response:
+
+```json
+{
+  "reviewerId":"115502001",
+  "week":14,
+  "bestPresenterId":"115552001",
+  "worstPresenterId":"115552002",
+  "comment":"Clear examples today.",
+  "submissionDateTime":"2026-12-10T14:05:09+08:00"
+}
+```
+
+Roll-call `PUT /api/weeks/15/submission`:
+
+```json
+{"bestPresenterId":null,"worstPresenterId":null,"comment":"Thank you for today's class."}
+```
+
+Roll-call response uses the same stored shape with week=15, both IDs=null and server-generated timestamp. In roll call, both choice fields must be explicitly null; in voting both must be non-null distinct participating IDs. Comment may be omitted (normalize to empty string), or be a string of at most the existing UI's 200 UTF-16 code units; an explicit null is invalid. Define the same length check in Java and TypeScript. Submitted text is preserved, not stripped or interpreted as CSV.
+
+Repeated valid PUT replaces the same reviewer/week row and its timestamp. It does not conclude the class, change attendance or run grading. The manual requires submissions/replacements to finish before conclusion; no deadline/state-machine implementation is added. `GET /api/weeks/{week}/submissions` returns `{"week":14,"items":[...]}` in reviewerId order with this same shape and all stored submissions, including comments. The UI uses context.submission to restore server data and scopes its own drafts by reviewer/week/mode.
+
+### 3.5 Attendance, qualification, conclusion and leave
+
+Presenter absence: `PUT /api/weeks/14/presenters/115552002/absence` has no body. Return 200:
+
+```json
+{"studentId":"115552002","week":14,"leave":false}
+```
+
+An existing absence is returned unchanged, including leave=true; this endpoint cannot revoke approved leave or mark a reviewer absent. Missing schedule record returns 404. `GET /api/weeks/14/absences` returns `{"week":14,"items":[{"studentId":"115552002","week":14,"leave":false}]}`, sorted by studentId. An absent presenter's name remains available in the full admin schedule response, not the reviewer ballot list.
+
+`POST /api/weeks/14/conclude` has no body. It performs the full ordered workflow in section 1; this replaces a separate mutating GET attendance check. Return a summary, 200:
+
+```json
+{
+  "week":14,
+  "mode":"VOTING",
+  "reviewerAbsencesCreated":3,
+  "reviewerGradeRowsWritten":60,
+  "presenterGradeRowsWritten":3
+}
+```
+
+The numbers above are illustrative for a 60-reviewer, three-presenter week. On a repeat before overrides, new absence count is 0 and existing grade rows are updated without duplicates. GradeRowsWritten counts rows created or updated, not only new rows. An all-presenters-absent week returns mode=NO_CLASS, reviewerAbsencesCreated=0, reviewerGradeRowsWritten=0 and presenterGradeRowsWritten equal to the number of scheduled presenters, with 0/NULL as required. A week with no schedule returns all three counts as 0. Summary counts are not a substitute for the grade reads below.
+
+Leave approval (`PUT /api/weeks/14/absences/115502003/leave`):
+
+```json
+{"leave":true}
+```
+
+200 response for a reviewer whose approval restores qualification:
+
+```json
+{
+  "absence":{"studentId":"115502003","week":14,"leave":true},
+  "reviewer":{"reviewerId":"115502003","isQualified":true,"unexcusedAbsencesThroughWeek":1},
+  "reviewerGrade":{"reviewerId":"115502003","week":14,"supportA":null,"supportC":null,"grade":null,"gradeDisplay":null},
+  "presenterGrade":null
+}
+```
+
+If still disqualified, isQualified=false and the reviewer's existing grade is 0 with gradeDisplay="0.0". For a presenter, reviewer and reviewerGrade are null; presenterGrade contains presenterId/week with grade=null and gradeDisplay=null. If grades have not yet been generated, the corresponding grade object is null (no row) rather than a fabricated grade record; later conclusion applies the approved leave. Approve only an existing absence (404 otherwise); false is not accepted. A repeated approval is idempotent and leaves qualification/grades consistent. Late approval and leave after a valid same-week reviewer submission remain excluded by the manual; this contract adds no cross-week appeal or ballot-withdrawal behavior.
+
+### 3.6 Grade reads, eligible override and presenter-only recalculation
+
+Reviewer grade list (`GET /api/weeks/14/reviewer-grades`):
+
+```json
+{
+  "week":14,
+  "items":[
+    {"reviewerId":"115502001","week":14,"supportA":0.4,"supportC":0.5,"grade":100,"gradeDisplay":"100.0"},
+    {"reviewerId":"115502002","week":14,"supportA":0.2,"supportC":0.3,"grade":60,"gradeDisplay":"60.0"},
+    {"reviewerId":"115502003","week":14,"supportA":null,"supportC":null,"grade":null,"gradeDisplay":null}
+  ]
+}
+```
+
+Items sorted by reviewerId. Supports in this example are illustrative; no peer fixture is implied. Non-calculated supports stay null for absent/disqualified/leave/roll-call rows. No L or per-presenter reviewer grades are returned. A week not yet graded returns items=[]; a no-class week also has no reviewer grade rows.
+
+Presenter grade list (`GET /api/weeks/14/presenter-grades`):
+
+```json
+{
+  "week":14,
+  "items":[
+    {"presenterId":"115552001","week":14,"grade":90,"gradeDisplay":"90.0"},
+    {"presenterId":"115552002","week":14,"grade":88.25,"gradeDisplay":"88.3"},
+    {"presenterId":"115552003","week":14,"grade":null,"gradeDisplay":null}
+  ]
+}
+```
+
+Sort by the referenced schedule's presentOrder, then presenterId. No raw pre-adjustment score or shift is stored/required by the schema; grade is the final unrounded persisted result. Null is approved-leave grade, not the string "NULL".
+
+Eligible override (`PUT /api/weeks/14/reviewer-grades/115502002/override`):
+
+```json
+{"grade":100}
+```
+
+200 response:
+
+```json
+{
+  "week":14,
+  "reviewerGrade":{"reviewerId":"115502002","week":14,"supportA":0.2,"supportC":0.3,"grade":100,"gradeDisplay":"100.0"},
+  "presenterGradesRecalculated":3
+}
+```
+
+Validate a present, qualified reviewer with an existing valid voting ballot, calculated supports and a support-based grade of 60; only the target 100 is accepted. Existing 75/0/NULL, no ballot or roll-call records return 422 OVERRIDE_NOT_ELIGIBLE. Missing grade row returns 404. If already 100 with the same present/qualified/valid-voting-ballot conditions, a retried PUT is a 200 no-op with presenterGradesRecalculated=0; no original override marker is inferred. A new valid override and all participating presenter changes commit together or roll back together. Preserve the supports. No generic reviewer/presenter numeric edit API is provided.
+
+`POST /api/weeks/14/presenter-grades/recalculate` has no body and returns `{"week":14,"mode":"VOTING","presenterGradeRowsWritten":3}`, 200. It never reruns reviewer support or changes a reviewer grade. In voting mode, use final grade=100 ballots and recompute raw averages and shift for the whole participating group; also preserve/reapply presenter direct 0/NULL rules. In roll call, use 100 for the participating presenter and direct grades for absentees. In no-class, only scheduled presenter 0/NULL rows are written. If voting reviewer grades do not yet exist, return 409 GRADING_NOT_READY; do not silently run full conclusion. The manual remains authoritative for order, particularly prohibiting full conclusion after an override.
+
+### 3.7 CSV exports: delivery and exact schemas
+
+Keep server-side CSV delivery rather than introducing browser download/storage services. Export creation is a POST because it writes a file; GET grade/submission reads remain side-effect free. Supported `kind` values are `reviewer-grades`, `presenter-grades`, `submissions`, `votes`, and `absences`. The votes kind explicitly retains the analytical use of the former score-record export, reconstructed from compact ballots; there is no separate score-record table or CRUD API.
+
+`POST /api/weeks/14/exports/reviewer-grades`, no body, returns 201 only after a successful complete write:
+
+```json
+{
+  "week":14,
+  "kind":"reviewer-grades",
+  "fileName":"reviewer-grades_20261210T150000+0800_a1b2c3.csv",
+  "relativePath":"14/reviewer-grades_20261210T150000+0800_a1b2c3.csv",
+  "rowCount":60,
+  "encoding":"UTF-8",
+  "generatedAt":"2026-12-10T15:00:00+08:00"
+}
+```
+
+The path is relative to the configured output root for that kind, never a client-controlled or absolute host path. Retain existing configured categories: reviewer/presenter grades under `csv.output-path.grades`; submissions/absences under `csv.output-path.forms`; votes under `csv.output-path.records`. Filenames use kind, UTC+8 timestamp and an opaque uniqueness suffix so two exports in the same second cannot append to one another. rowCount excludes the header. No matching rows produces a header-only CSV and rowCount=0; export never fills missing grades or triggers calculations. I/O failure returns 500 EXPORT_FAILED with no success metadata and no apparently complete partial export.
+
+Column order and meaning are fixed:
+
+| kind | Exact ordered header | Rows and ordering |
+| --- | --- | --- |
+| `reviewer-grades` | `week,reviewerId,supportA,supportC,grade` | One persisted ReviewerGrade per reviewer/week, sorted by reviewerId. Include all outcomes, including 0, 75 and NULL, not just grade=100. |
+| `presenter-grades` | `week,presenterId,grade` | One persisted PresenterGrade per scheduled presenter with a result, sorted by presentOrder then presenterId. Include absent/approved-leave results. |
+| `submissions` | `week,reviewerId,bestPresenterId,worstPresenterId,comment,submissionDateTime` | All stored same-week submissions, sorted by reviewerId, including roll call with null choices. |
+| `votes` | `week,reviewerId,presenterId,score` | Expand all stored valid voting ballots to A/B/C for the common participating presenter set. Sort reviewerId, then presentOrder/presenterId. No grade=100 filter here: this is a raw ballot export, not presenter-grading input. Roll call/no class emits no vote rows. |
+| `absences` | `week,studentId,leave` | Existing same-week absence records for either role, sorted by studentId. A present student has no row. |
+
+Raw vote export includes all stored valid voting ballots, including support-flagged reviewers. Analysis must join reviewer-grade/absence data when it needs the eligible support population or grade=100 presenter population. Export must not infer deleted/withdrawn ballots or create votes for roll-call records. The existing Python reference tolerates extra CSV fields, so adding week preserves its required reviewerId/presenterId/score columns. This export alone does not implement qualification filtering for an external analysis script.
+
+### 3.8 CSV syntax, NULLs, precision and input roster
+
+- Write UTF-8 without BOM, a single header, comma delimiters and CRLF record separators. Accept UTF-8 with or without BOM for roster input. Quote any text field containing a comma, double quote, carriage return or newline; escape each double quote by doubling it. Preserve comment text and line breaks inside quoted fields.
+- NULL in nullable grade/support/choice columns is an empty unquoted CSV field, never 0, "null", "NULL" or "NaN". Schema identifies these nullable fields. comment is a non-null string; an empty comment may be emitted as `""` so its textual emptiness is explicit. GradeDisplay is not a CSV column: CSV grade itself is the one-decimal display/export value.
+- Every non-NULL exported grade has exactly one fractional digit and uses HALF_UP on the original unrounded grade once: 88.25 -> 88.3; 88.24 -> 88.2; 88.249 -> 88.2. In Java, use decimal conversion of the stored number such as BigDecimal.valueOf(value), then setScale(1, HALF_UP), not binary float formatting or a two-stage rounding process. Use equivalent decimal handling for any UI grade rendering, or consume the API's gradeDisplay. Decimal separator is always a period, never locale-specific grouping.
+- Support columns use a locale-independent shortest round-trip decimal representation of their stored double, without fixed one-decimal quantization. If exact output differs in number of trailing digits, it must parse back to the same stored value. Never round support before deciding reviewer grade.
+- IDs stay textual; preserve leading zeros in the file. Spreadsheet tools may need those columns explicitly imported as text. Weeks are unquoted decimal integers; leave is lowercase `true`/`false`. All timestamps carry `+08:00` in the API format above.
+- CSV exports are observational output, not an import/backfill format for persisted grades. No semester attendance aggregation is performed. NULL grade rows remain present in grade exports so external attendance processing can omit excused weeks without mistaking them for zero.
+
+Representative reviewer grade output (supports illustrative):
+
+```csv
+week,reviewerId,supportA,supportC,grade
+14,115502001,0.4,0.5,100.0
+14,115502002,0.2,0.3,60.0
+14,115502003,,,
+14,115502004,,,0.0
+14,115502005,,,75.0
+```
+
+Representative presenter output showing half-up formatting and NULL distinction:
+
+```csv
+week,presenterId,grade
+14,115552001,90.0
+14,115552002,88.3
+14,115552003,
+14,115552004,0.0
+```
+
+Representative voting submission with CSV-escaped comment, followed by a roll-call submission example from a separate week's file (do not combine weeks in a per-week export):
+
+```csv
+week,reviewerId,bestPresenterId,worstPresenterId,comment,submissionDateTime
+14,115502001,115552001,115552002,"Clear examples, especially ""testing"".",2026-12-10T14:05:09+08:00
+```
+
+```csv
+week,reviewerId,bestPresenterId,worstPresenterId,comment,submissionDateTime
+15,115502001,,,"",2026-12-17T14:05:09+08:00
+```
+
+Expanded votes from a three-presenter ballot and absence output:
+
+```csv
+week,reviewerId,presenterId,score
+14,115502001,115552001,A
+14,115502001,115552002,C
+14,115502001,115552003,B
+```
+
+```csv
+week,studentId,leave
+14,115502003,true
+14,115552004,false
+```
+
+Roster import (`POST /api/students/import`, multipart `file`) uses this exact header and no password/qualification/counter columns:
+
+```csv
+studentId,name,classType,email
+115502001,Reviewer One,true,reviewer1@example.edu
+115552001,Presenter One,false,presenter1@example.edu
+```
+
+CSV classType is exactly true/false, matching JSON Boolean mapping (not the old enum labels DAY/ON_SERVICE). IDs/names/email are non-null strings; blank required fields, invalid Boolean, malformed row, repeated ID or unknown/missing header are rejected with row details and no partial import. This is an intentionally new input contract for the empty system; update the manual's old column order and enum examples. Headers and parsing must use a CSV library rather than splitting on commas. No change to password policy is implied: new reviewers get a hash of `000000` and in-service students get no Reviewer row.
+
+### 3.9 T01 document reconciliation and handoff
+
+T01 is complete as a planning deliverable. The following requirements supplements are now recorded here and must be carried into implementation/manual edits, without reopening the settled grading policies:
+
+| Source area | Reconciled wording / destination |
+| --- | --- |
+| Table workflow's generic comment-based override | Only valid-ballot, present, qualified support-60 reviewers may be set to 100; retain supports and recalculate all participating presenters. Implement in T09/T10; explain in T14. |
+| Grading/conclusion order | Full reviewer grading precedes all overrides; no full conclusion after overrides. No override state column is added. Document in T14; presenter-only route in T09/T10. |
+| Leave procedure | Do not approve absence/leave after a valid same-week ballot. Genuine absentee approvals restore qualification/grade using through-week counts, even if previously disqualified. T06/T09/T14. |
+| No-class branch | Skip reviewers entirely but still write scheduled absent presenters' 0/NULL grades. T09/T14. |
+| Presenter precision | Store/compare unrounded results; output exactly one decimal HALF_UP. T08/T11/T12/T14. |
+| Old manual/API examples | Replace old routes, quoted week values, scores arrays, client timestamps, per-presenter reviewer grades, unescaped CSV and destructive eligibility with sections 3.1–3.8. T04–T14. |
+
+The three source documents and README are not edited by this planning request. This reconciliation table, the confirmed decision table and the API/CSV contracts together satisfy T01's planning scope; final runnable manual examples are validated in T14. No code is claimed to expose these routes yet.
 
 ## 4. Target implementation structure and execution order
 
 Use the existing Spring Boot/React architecture. Separate deterministic reviewer and presenter calculators from persistence and from a weekly workflow service. Compute request-local values; do not keep per-week grade maps in singleton fields. Reconstruct A/B/C from the compact ballot and a common participating-presenter list; do not store derived L or recreate the legacy score-record table.
 
-Normal execution: roster/schedule setup -> presenter absence recording -> mode/context lookup -> reviewer submission -> conclude: absence detection and qualification -> reviewer direct grades/support -> presenter direct grades/weighted averages/shift -> optional override and presenter-only recalculation -> exports. Same-week leave approval follows the documented grade precedence and the resolution of C4.
+Normal execution: roster/schedule setup -> presenter absence recording -> mode/context lookup -> reviewer submission -> conclude: absence detection and qualification -> reviewer direct grades/support -> presenter direct grades/weighted averages/shift -> optional eligible override and presenter-only recalculation -> exports. No full reviewer regrading follows overrides. Same-week leave approval applies to genuinely absent reviewers under C4, not valid-ballot submitters. No-class skips reviewer processing while recording scheduled presenter absence grades under C5.
 
-Each increment below is a review boundary. Intermediate commits must compile with focused adapters where required; they are not independent production releases. Retire replaced code only after callers move. Exact API paths are finalized in T01/T10, not implied requirements.
+Each increment below is a review boundary. Intermediate commits must compile with focused adapters where required; they are not independent production releases. Retire replaced code only after callers move. Sections 3.1–3.8 define T01's exact technical API/CSV contracts; T10 implements them rather than choosing new route semantics.
 
 | Increment | Ordered tasks | Review outcome |
 | --- | --- | --- |
@@ -92,15 +500,16 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 
 ### T01 — Reconcile specification and freeze contracts
 
-- **Scope:** Resolve C1–C5 with the user where necessary; record answers in the requirements/manual drafts. Map existing endpoints to retained, replaced, or removed endpoints; define integer weeks, nullable grades, ballot/mode/qualification context, and CSV contracts. State which contracts are technical proposals. Preserve manual procedure assumptions.
+- **Status:** Complete as a planning deliverable on 2026-12-10. Resolved C1–C5 policies, decision table, endpoint disposition, payload examples, CSV schemas and document reconciliation are recorded in section 3. Implementation and runnable manual edits remain T02–T15 work.
+- **Scope:** Record resolved C1–C5 and the grading decision table; draft exact technical contracts with retained/replaced/removed endpoints, integer weeks, nullable grades, ballot/mode/qualification context and CSV examples. Record source/manual reconciliation as a handoff without modifying application code or the authoritative documents in this planning request. Preserve the confirmed manual procedure restrictions and one-decimal half-up display/export rule.
 - **Dependencies:** None; inspection above is complete.
-- **Acceptance criteria:** No unresolved grading precedence is implemented by inference. Voting, roll call, no class, leave, second absence, and override are each represented in a decision table. Dependent tasks explicitly identify any still-pending decision. No historical compatibility requirement is added.
-- **Verification:** Document review tracing each decision to one of the three source documents or a confirmed user answer; inspect request/response examples for NULL versus 0 and same-week scoping. No application test required.
+- **Acceptance criteria:** C1–C5 are recorded as resolved and propagated consistently into dependent tasks; section 3.9 assigns all source/manual wording changes to later implementation tasks. Technical contracts/examples distinguish NULL/0, use integer weeks, specify supported route behavior and exact CSV headers, and preserve the server-side export delivery model. The decision table covers voting, roll call, no class, leave, second absence and eligible overrides. Full reviewer grading after override and leave-after-valid-ballot are explicitly outside the procedure. No extra persisted state, override marker or historical compatibility requirement is added.
+- **Verification:** Planning review checks the contracts against the source documents and confirmed decision table, matches old endpoint inventory to explicit replacements/removals, validates JSON/CSV example syntax and nullable column positions, and checks half-up examples 88.25 -> 88.3, 88.24 -> 88.2 and 88.249 -> 88.2. Confirm no resolved policy or technical contract is still described as pending. No application tests, database operations or endpoint calls are required for this documentation-only task.
 
 ### T02 — Establish grading configuration, UTC+8 clock, and build baseline
 
 - **Scope:** Define validated settings for t (default 0.25, range 0–1), reviewer threshold 0.3815, A/B/C map, and presenter target T = 90. The support threshold is the agreed policy value; exposing it as editable is not required. Complete `application-example.yaml` with semester start, TA email, DB/output settings. Use an explicit fixed UTC+08:00 clock for current week, submission timestamps, and export filenames. Align Node/build scripts/Docker with actual manifests and use the normal type-checked frontend build. Document host DB port 5433 for bundled Compose; do not edit private local credentials.
-- **Dependencies:** T01 for configuration naming and precision contract; formula defaults are already settled.
+- **Dependencies:** Completed T01 for the precision/API timestamp contract; setting names are selected within T02 and documented consistently. Formula defaults are already settled.
 - **Acceptance criteria:** Mapping and target constraints from the presenter document are validated; UTC+8 behavior does not depend on host/browser timezone. A documented fresh configuration starts the app. Java 25 is preserved unless an actual build blocker justifies a separate change. Build checks cannot silently bypass TypeScript. No dependency upgrade project is introduced.
 - **Verification:** Focused config validation cases for defaults and invalid t/map/T; clock tests across UTC+8 midnight and semester week boundaries. Compile/package with the declared toolchain; check exact Node engine requirements from dependency metadata. Record pre-existing unrelated failures rather than claiming they are caused by this redesign.
 
@@ -121,7 +530,7 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 ### T05 — Provide weekly context and validated best/worst submission
 
 - **Scope:** Replace generated-form/score-row persistence with compact weekly ballots. Derive mode and ordered participating presenters from same-week schedule minus Absence. Expose context containing integer week, mode, presenters and reviewer qualification for the UI. Bind reviewer identity to JWT, use UTC+8 timestamp handling, and preserve valid weekly resubmission as a replacement. Voting requires two distinct current participating IDs; roll call stores null choices and permits a comment-only submission. No-class accepts no ballot. Preserve the current optional comment limit unless revised in T01.
-- **Dependencies:** T02–T04; route contract from T01. Absence records can be supplied through repositories until T06 lands.
+- **Dependencies:** T02–T04; context/submission contracts in sections 3.1/3.4. Absence records can be supplied through repositories until T06 lands.
 - **Acceptance criteria:** Server enforces all ballot rules even if UI validation is bypassed. Ineligible/non-reviewer principals cannot cast ballots, including with previously issued tokens. Implicit B reconstruction covers exactly the same presenter set for all ballots. No client-supplied identity is trusted; no cross-week/absent presenter can be selected. Repeated valid submission yields one row with updated choices/comment.
 - **Verification:** Service/API tests for two-, three- and four-presenter ballots, same best/worst, missing/unknown/absent/cross-week choice, unauthorized user, null roll-call choices, no class, comment length, integer week and UTC+8 timestamp. Verify failure leaves no partial submission rows.
 
@@ -141,38 +550,38 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 
 ### T08 — Implement presenter weighted average and weekly adjustment
 
-- **Scope:** Add a pure presenter calculator over final grade-100 ballots for the week. Compute all raw scores using configured mapping, then delta=max(0,T-max(raw scores)), then adjusted scores for participating presenters only. No z-score code is called. Apply agreed output precision only after calculations; do not calculate from stored adjusted grades.
+- **Scope:** Add a pure presenter calculator over final grade-100 ballots for the week. Compute all raw scores using configured mapping, then delta=max(0,T-max(raw scores)), then adjusted scores for participating presenters only. No z-score code is called. Store unrounded results; format display/export grades only at the output boundary to one decimal using half-up rounding. Do not calculate from stored adjusted grades or formatted output.
 - **Dependencies:** T01/C1 and T02; ballot representation from T05 and reviewer-result contract from T07.
 - **Acceptance criteria:** TA-overridden 100 ballots are included exactly as automatic 100 ballots. Other grades and NULL are excluded. Default 88/85/82 shifts to 90/87/84; max=T or max>T leaves all raw scores unchanged. Ties and gaps remain intact. No absent/leave/roll-call grade participates in max or shift. With default mapping the raw presenter mean is 85 for complete ballots. No silent fallback score is invented if required assumptions fail.
 - **Verification:** Unit tests covering 2–4 presenters, default and valid custom map/T, max below/equal/above T, ties, grade-100 inclusion and exclusions, unchanged pairwise gaps, raw-mean invariant, and recomputation from ballots rather than prior grades. Demonstrate a result that would differ under legacy z-score removal to prove that filter is absent.
 
 ### T09 — Compose weekly grading, leave approval, and TA override workflows
 
-- **Scope:** Replace shared singleton calculation state with request-local weekly processing and transactional persistence. Order attendance/qualification, direct reviewer outcomes, support grades, direct presenter outcomes, and presenter formula. Integrate same-week leave approval and reviewer override to 100; recalculate all affected presenter scores without rerunning reviewer support on the presenter-only path. Upsert grade rows rather than accumulating duplicates. Implement C2–C5 only after their resolution.
-- **Dependencies:** T06–T08; C2–C5 decisions for affected branches.
-- **Acceptance criteria:** Decision-table precedence in section 1 holds for both modes. Roll-call attendees get 100 and null supports/choices; disqualified reviewers remain 0. Leave is NULL only for qualified reviewers, and approved presenters are NULL. Repeating conclusion with unchanged inputs before overrides gives identical results and no duplicate absences. TA override preserves support evidence, includes an existing valid ballot and recalculates the entire presenter group/shift. Different weeks cannot share mutable calculation state. No-class follows the scoped C5 decision.
-- **Verification:** PostgreSQL workflow tests for full conclude, second absence, present reviewer with one previous absence, leave restoring qualification, direct-grade precedence, roll call, no class, repeated conclude, override inclusion, unchanged support on presenter-only recalculation, and leave handling per C4. Test transaction rollback on persistence failure and independent calculations for two weeks. Test repeated conclusion after override only against the C3 decision, not an invented policy.
+- **Scope:** Replace shared singleton calculation state with request-local weekly processing and transactional persistence. Order attendance/qualification, direct reviewer outcomes, support grades, direct presenter outcomes, and presenter formula. Integrate same-week leave approval for genuinely absent reviewers and eligible support-based 60-to-100 overrides per resolved C2–C4; recalculate all affected presenter scores without rerunning reviewer support on the presenter-only path. Upsert grade rows rather than accumulating duplicates. For no-class, skip reviewer absence/grade creation but record scheduled presenters' 0/NULL absence grades under resolved C5. No new override marker or lifecycle state is required.
+- **Dependencies:** T06–T08 and completed T01 contracts in sections 3.5/3.6. C2–C5 policies are resolved; later manual reconciliation follows section 3.9.
+- **Acceptance criteria:** Decision-table precedence in section 3 holds for both modes. Roll-call attendees get 100 and null supports/choices; disqualified reviewers remain 0. Leave is NULL only for qualified reviewers, and approved presenters are NULL. Repeating conclusion with unchanged inputs before overrides gives identical results and no duplicate absences. TA override accepts only a present, qualified reviewer with a valid voting ballot and support-based 60; it preserves support evidence and recalculates the entire presenter group/shift. Different weeks cannot share mutable calculation state. An all-presenters-absent week records their 0/NULL results and no reviewer absence/grade rows.
+- **Verification:** PostgreSQL workflow tests for full conclude, second absence, present reviewer with one previous absence, leave restoring qualification, direct-grade precedence, roll call, no class with mixed presenter leave statuses, repeated conclude before overrides, eligible override inclusion, rejection of 75/0/NULL/missing-ballot overrides, and unchanged support/final reviewer grades on presenter-only recalculation. Test transaction rollback and independent calculations for two weeks. Verify C3/C4 restrictions in the manual; do not invent persistent override recovery or ballot-withdrawal tests for excluded sequences.
 
 ### T10 — Finish API contracts and retire unsafe administrative entry points
 
-- **Scope:** Wire weekly context/submission, roster/schedule registration, presenter absence, conclude, reviewer override, leave approval, and read/export operations to the new services. Enforce registration maximum across the entire week, not just the batch size. Update GradeInput/response DTOs to reviewer/week and nullable grades. Decide old route disposition per T01: single-presenter grade calculation cannot calculate the weekly shift independently; old score-record CRUD and destructive eligibility routes must not invoke legacy behavior. Prefer mutation verbs for mutating operations. Update SecurityConfig and exception responses.
-- **Dependencies:** T04–T09 and endpoint decisions in T01. T05/T06 may expose focused routes earlier as part of their increment.
-- **Acceptance criteria:** Reviewer access is limited to own submission/context; administrative changes require ADMIN. Wrong-week references and malformed IDs/choices are rejected consistently. API responses distinguish grade NULL from 0 and expose qualification/mode without leaking hashes. Old routes are removed or explicitly routed to agreed new semantics, never an old algorithm. No new persisted states or invented late-appeal enforcement are introduced; manual-only restrictions are documented.
+- **Scope:** Implement sections 3.1–3.6: weekly context/submission, roster/schedule registration, presenter absence, conclude, restricted reviewer override, leave approval and grade reads. Enforce registration maximum across the entire week, not just the batch size. Update GradeInput/response DTOs to reviewer/week and nullable raw/display grades. Apply the exact legacy disposition in section 3.2, including removal of single-presenter calculation, arbitrary grade edits, score-record CRUD and destructive eligibility. Use the documented mutation verbs, authentication and error envelope; update SecurityConfig and exception responses. Export routes follow section 3.7 with T12.
+- **Dependencies:** T04–T09 and completed T01 endpoint contracts. T05/T06 may expose focused routes earlier as part of their increment.
+- **Acceptance criteria:** Reviewer access is limited to own submission/context; administrative changes require ADMIN. Wrong-week references and malformed IDs/choices are rejected consistently. API responses distinguish grade NULL from 0, provide gradeDisplay with half-up formatting, and expose qualification/mode without leaking hashes. Override validation enforces resolved C2 and the retry no-op specified in section 3.6. Removed routes have no handlers or compatibility aliases. No new persisted states or invented late-appeal enforcement are introduced; manual-only restrictions are documented.
 - **Verification:** Controller/security integration tests for each role and operation, spoofed reviewer IDs, stale JWT qualification, missing records, null serialization, repeated admin calls, batch+single registration exceeding four, and any retained old-route contract. Capture working example requests/responses for T14.
 
 ### T11 — Replace the student rating interface with best/worst and roll-call views
 
 - **Scope:** Update FormPage, Score, Rule, Info/InfoMobile/ScoreSummary, presenter types/hooks and form payload. Provide exactly two distinct choices in voting mode, implicit B explanation and optional comment; omit voting entirely in roll call while keeping comment/submission; show no-class and unqualified outcomes from authoritative context. Preserve theme, account navigation and responsive layout. Scope draft data to reviewer/week/mode; avoid stale scores after logout, mode changes or errors. Fix AuthContext's declaration/provider mismatch as required for the normal build.
 - **Dependencies:** T05 and finalized public contracts in T10; T02 build baseline.
-- **Acceptance criteria:** For 2–4 participating presenters the user selects one best and one different worst and never rates each presenter A/B/C. Roll call submits null IDs plus optional comment. A failed context request is not displayed as a legitimate no-class result. Qualification changes or invalid choices are handled using backend errors. Old quota text and per-presenter score-array/time construction are removed. Drafts do not leak to another reviewer or week.
+- **Acceptance criteria:** For 2–4 participating presenters the user selects one best and one different worst and never rates each presenter A/B/C. Roll call submits null IDs plus optional comment. A failed context request is not displayed as a legitimate no-class result. Qualification changes or invalid choices are handled using backend errors. Old quota text and per-presenter score-array/time construction are removed. Drafts do not leak to another reviewer or week. Wherever grades are displayed, format them to one decimal with half-up rounding consistent with exports; do not coerce NULL to 0.0 or alter stored/calculation values.
 - **Verification:** TypeScript-checked production build and lint, noting pre-existing unrelated warnings. Focused interaction checks/tests for distinct selection, all supported counts, mobile/desktop, loading/error, no class, roll call, qualification denial, draft restoration/isolation and successful submit. There is no existing frontend test framework: select a small appropriate interaction harness only if needed, and include a browser walkthrough against the real API; do not introduce a large test platform solely for this task.
 
 ### T12 — Update weekly exports and CSV handling
 
-- **Scope:** Change ExportService/CsvWriter to export one reviewer result per reviewer/week with grade and support fields, presenter weekly grades, and compact submission choices/comments/time. Agree the future of `/score-records/{week}` in T01: remove it, or derive explicit A/B/C rows for analysis without a legacy table. Specify headers, NULL representation and final precision; preserve UTF-8 and correctly escape commas, quotes and newlines. Preserve the existing server-output-directory delivery model unless changed explicitly.
-- **Dependencies:** T01/C1, T02, T03, T09/T10 contracts.
-- **Acceptance criteria:** Exported grade 0, NULL and 100 remain distinguishable; weekly reviewer grades are not split by presenter. Roll-call supports/choices are empty per the agreed NULL convention. UTC+8 timestamps and filenames agree. Re-export after an override reflects all adjusted presenter results. No hashed credentials are exported. Derived vote exports, if retained, exclude roll-call fabricated ratings.
-- **Verification:** Parse exported files back with a CSV reader using Chinese text, commas, quotes and multiline comments; assert row/key counts, nullable fields, exact agreed columns, integer week and precision. Compare exports against persisted workflow fixtures before/after overrides. Test output failure reporting rather than returning success after a swallowed write error.
+- **Scope:** Implement the five POST export kinds, exact ordered schemas, metadata response and server-side output roots in sections 3.7/3.8. Export weekly reviewer/presenter grades, compact submissions, absences and derived raw A/B/C votes. Retire the legacy `/score-records/{week}` route; its analytical use moves to the `votes` export without a legacy table. Use UTF-8 without BOM, CRLF records, schema-defined empty NULL fields and proper CSV quoting. Format grades to one decimal HALF_UP from unrounded storage; keep supports at round-trip precision. Do not filter raw vote export to grade=100 or fabricate votes in roll call.
+- **Dependencies:** Completed T01/C1 and sections 3.7/3.8, T02, T03, T09/T10.
+- **Acceptance criteria:** Exported grade 0.0, NULL and 100.0 remain distinguishable; weekly reviewer grades are not split by presenter. Roll-call supports/choices are empty per the fixed NULL convention. UTC+8 timestamps and collision-resistant filenames agree. Grade formatting uses one half-up rounding step and leaves database values unchanged. Re-export after an override reflects all adjusted presenter results. No hashed credentials are exported. Derived votes exclude roll-call fabricated ratings. Header-only empty exports, exact row sorting, successful metadata and I/O failure behavior match section 3.7.
+- **Verification:** Parse exported files back with a CSV reader using Chinese text, commas, quotes and multiline comments; assert row/key counts, nullable fields, exact agreed columns, integer week and precision. Check half-up boundaries (88.25 -> 88.3, 88.24 -> 88.2), no double rounding (88.249 -> 88.2), unchanged stored grades and unrounded support fields. Compare exports against persisted workflow fixtures before/after overrides. Test output failure reporting rather than returning success after a swallowed write error.
 
 ### T13 — Remove superseded grading/storage paths and align development tooling
 
@@ -185,7 +594,7 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 
 - **Scope:** Rewrite the affected README/runbook sections in the existing TA-oriented style. Document fresh-schema startup, Java/Node prerequisites, DB port, config including formula parameters/UTC+8, student/reviewer import/default password, schedule maximum, presenter absence before class, mode selection, submit/conclude order, repeat-safe attendance, grade precedence, leave approval deadline, override consequences, export format and annual reset procedure. Link the three authoritative specifications; remove instructions to grade before attendance or delete disqualified reviewers.
 - **Dependencies:** T01 decisions and stable T10/T12/T13 contracts. Draft alongside earlier increments; finalize after endpoints work.
-- **Acceptance criteria:** A TA can follow exact requests for voting, roll call and no class without reading source. C3 override/re-conclude order and C4 leave restrictions are explicit. Null leave grades are explained without implementing semester-average logic. Examples show current fields and responses, not the previous scores-array/presenter-specific reviewer grades. No reset command silently targets a shared database.
+- **Acceptance criteria:** A TA can follow exact requests for voting, roll call and no class without reading source. Manual explicitly limits overrides to eligible support-based 60s with valid ballots, requires full reviewer grading before overrides, forbids full reviewer regrading afterward, and excludes absence/leave approval after a valid same-week ballot. No-class examples retain scheduled presenters' 0/NULL grades but create no reviewer absences or grades. Null leave grades and one-decimal half-up display/export are explained without implementing semester-average logic. Examples show current fields and responses, not the previous scores-array/presenter-specific reviewer grades. No reset command silently targets a shared database.
 - **Verification:** Execute every documented request against a dedicated fresh local database in manual order using fictional student data. Check all examples/links and compare exported files. Have a review pass trace steps back to specifications; report discrepancies rather than creating new procedural rules.
 
 ### T15 — Perform release-level acceptance walkthrough and record evidence
@@ -215,6 +624,6 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 
 ## 7. Planning deliverable and next action
 
-All T01–T15 tasks are pending. This file is the only artifact created by the planning request. Application code, requirements documents, configuration, database and manual remain unchanged. No tests were run for this documentation-only planning task.
+T01 is complete as a planning deliverable as of 2026-12-10: policies, grading decision table, API/CSV contracts and source/manual reconciliation are recorded in section 3. T02–T15 are pending. This plan is the only artifact changed by these planning requests. Application code, authoritative requirements documents, configuration, database and README/manual remain unchanged. No application tests or endpoint calls were run for these documentation-only updates.
 
-Next implementation action: settle T01's remaining policy decisions, then start increment A. `.agent/` is currently ignored by Git; this plan is local unless the user later chooses to track or relocate it. Do not change `.gitignore` merely to publish this plan.
+Next implementation task: T02, configuration/clock/toolchain baseline, followed by T03's fresh schema. No further C1–C5 policy answer or API/CSV drafting is required to start. The plan is in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
