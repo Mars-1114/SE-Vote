@@ -1,16 +1,16 @@
-import React, {useEffect, useState} from "react";
-import AppTheme from "../../shared-theme/AppTheme.tsx";
-import CssBaseline from "@mui/material/CssBaseline";
+import React, {useState} from "react";
+
+
 import CardWrapper from "../CardWrapper.tsx";
 import Typography from "@mui/material/Typography";
 import FormControl from "@mui/material/FormControl";
 import FormLabel from "@mui/material/FormLabel";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
-import {backgroundGradientStyle} from "../../styles/backgroundStyles.tsx";
+
 import Button from "@mui/material/Button";
 import SendIcon from '@mui/icons-material/Send';
-import api from "../../lib/axios.ts";
+
 import OutlinedInput from '@mui/material/OutlinedInput';
 import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
@@ -61,7 +61,7 @@ export default function ResetPassword() {
         }
 
         try {
-            const res = await axios.post(
+            await axios.post(
                 '/api/password/reset',
                 { newPassword },
                 {

@@ -2,7 +2,8 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 
 interface AuthContextType {
     username: string | null;
-    login: (name: string, token: string) => void;
+    setToken: (token: string) => void;
+    setName: (name: string) => void;
     logout: () => void;
 }
 

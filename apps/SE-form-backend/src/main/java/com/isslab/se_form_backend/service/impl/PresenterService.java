@@ -8,12 +8,12 @@ import com.isslab.se_form_backend.model.PresenterGrade;
 import com.isslab.se_form_backend.repository.PresenterRepository;
 import com.isslab.se_form_backend.service.AbstractStudentRoleService;
 import com.isslab.se_form_backend.service.AbstractStudentService;
+import com.isslab.se_form_backend.util.CourseTime;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @Slf4j
@@ -21,14 +21,16 @@ public class PresenterService extends AbstractStudentRoleService {
 
     private final PresenterRepository repository;
     private final AbstractStudentService studentService;
+    private final CourseTime courseTime;
     private static final double BASIC_GRADE = 0.0;
 
     @Value("${date.semesterStartDay}")
     private String SEMESTER_START_DAY;
 
-    public PresenterService(PresenterRepository repository, AbstractStudentService studentService) {
+    public PresenterService(PresenterRepository repository, AbstractStudentService studentService, CourseTime courseTime) {
         this.repository = repository;
         this.studentService = studentService;
+        this.courseTime = courseTime;
     }
 
     @Override
@@ -144,17 +146,7 @@ public class PresenterService extends AbstractStudentRoleService {
     }
 
     public String getCurrentWeek() {
-        String startDateStr = SEMESTER_START_DAY;
-        LocalDate today = LocalDate.now();
-        LocalDate start = LocalDate.parse(startDateStr);
-
-        long diffDays = ChronoUnit.DAYS.between(start, today);
-        if (diffDays < 0) {
-            return "1";
-        }
-
-        long week = diffDays / 7 + 1;
-        return String.valueOf(week);
+        return String.valueOf(courseTime.currentWeek(LocalDate.parse(SEMESTER_START_DAY)));
     }
 
     public boolean checkParticipated(String presenterId, String week) {

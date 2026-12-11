@@ -7,6 +7,7 @@ import com.isslab.se_form_backend.model.*;
 import com.isslab.se_form_backend.service.AbstractFormScoreRecordService;
 import com.isslab.se_form_backend.service.AbstractFormSubmissionService;
 import com.isslab.se_form_backend.service.AbstractStudentService;
+import com.isslab.se_form_backend.util.CourseTime;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.*;
@@ -18,11 +19,13 @@ public class FormProcessingService {
     private final AbstractFormSubmissionService formSubmissionService;
     private final AbstractFormScoreRecordService formScoreRecordService;
     private final AbstractStudentService studentService;
+    private final CourseTime courseTime;
 
-    public FormProcessingService(AbstractFormSubmissionService formSubmissionService, AbstractFormScoreRecordService formScoreRecordService, AbstractStudentService studentService) {
+    public FormProcessingService(AbstractFormSubmissionService formSubmissionService, AbstractFormScoreRecordService formScoreRecordService, AbstractStudentService studentService, CourseTime courseTime) {
         this.formSubmissionService = formSubmissionService;
         this.formScoreRecordService = formScoreRecordService;
         this.studentService = studentService;
+        this.courseTime = courseTime;
     }
 
     public List<FormScoreRecordEntity> loadFormScoreRecordsByWeekAndPresenter(String week, String presenterId) {
@@ -57,6 +60,7 @@ public class FormProcessingService {
 
 
     public void process(FormSubmission formSubmission) {
+        formSubmission.setSubmitDateTime(courseTime.submissionTimestamp());
         log.info(formSubmission.toString());
         saveFormSubmission(formSubmission);
 

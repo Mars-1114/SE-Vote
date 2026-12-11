@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # build-backend.sh
 echo "構建後端..."
@@ -12,10 +13,10 @@ cd "$BACKEND_DIR"
 
 # Maven 構建
 echo "Maven 構建中..."
-mvn clean package -DskipTests
+./mvnw --batch-mode --no-transfer-progress clean package
 
 # 檢查構建結果
-if [ -f target/*.jar ]; then
+if [ -f target/SE_form_backend-0.0.1-SNAPSHOT.jar ]; then
     echo "後端構建完成"
     echo "JAR 文件："
     ls -la target/*.jar

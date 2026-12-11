@@ -3,9 +3,13 @@ spring:
     name: SE_form_backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/isslab
-    username: <database-username>
-    password: <database-password>
+    # Bundled Compose publishes host port 5433 (the container uses 5432).
+    url: jdbc:postgresql://localhost:5433/isslab
+    username: isslab
+    password: "<database-password>"
+
+  jackson:
+    time-zone: GMT+08:00
 
   jpa:
     hibernate:
@@ -25,18 +29,35 @@ server:
   port: 8080
 
 admin:
-  username: <admin-username>
-  password: <admin-password>
+  username: admin
+  password: "<admin-password>"
 
 jwt:
-  secretKey: <your-key>
+  # Replace this placeholder with a private random key of at least 32 bytes.
+  # Keep the same key across restarts so existing login tokens remain valid.
+  secretKey: "<your-private-random-key-at-least-32-bytes>"
 
 app:
   frontEnd:
-    base-url: http://my-frontend.com/
+    base-url: http://localhost:5173/
+    taEmail: ta@example.edu
+
+date:
+  # Set the actual semester's first Monday; course dates use fixed UTC+08:00.
+  semesterStartDay: "2026-09-07"
+
+grading:
+  t: 0.25
+  presenter-target: 90.0
+  scores:
+    A: 100.0
+    B: 85.0
+    C: 70.0
+# Reviewer threshold is fixed at GradingProperties.REVIEWER_THRESHOLD = 0.3815.
+# t and presenter-target are configuration groundwork; new formulas arrive in T07/T08.
 
 csv:
   output-path:
-    grades: <app-path>/backend-output/grades
-    forms: <app-path>/backend-output/forms
-    records: <app-path>/backend-output/records
+    grades: ../backend-output/grades
+    forms: ../backend-output/forms
+    records: ../backend-output/records

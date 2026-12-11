@@ -1,6 +1,6 @@
 import { AppBar, Toolbar, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import React, {useEffect, useState} from "react";
+
 import Box from "@mui/material/Box";
 import {useAuth} from "../context/AuthContext.tsx";
 

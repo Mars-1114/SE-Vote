@@ -1,18 +1,18 @@
 import * as React from 'react';
-import {useNavigate, Link as RouterLink} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormLabel from '@mui/material/FormLabel';
 import FormControl from '@mui/material/FormControl';
 import Link from '@mui/material/Link';
-import TextField from '@mui/material/TextField';
+
 import Typography from '@mui/material/Typography';
 
 import api from '../../lib/axios';
 import {ROUTES} from '../../constants/routes';
 
 import ForgotPassword from './ForgotPassword.tsx';
-import CardWrapper from "../CardWrapper.tsx";
+
 import OutlinedInput from "@mui/material/OutlinedInput";
 import {FormHelperText} from "@mui/material";
 import InputAdornment from "@mui/material/InputAdornment";
@@ -101,7 +101,7 @@ export default function SignInCard() {
             setName(me.data.name);
 
             navigate(ROUTES.FORM);
-        } catch (err) {
+        } catch {
             // 錯誤處理可補上
         }
     };

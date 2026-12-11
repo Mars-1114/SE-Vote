@@ -1,9 +1,9 @@
-import React, {useEffect, useState} from 'react';
+import {useEffect, useState} from 'react';
 import {Navigate} from 'react-router-dom';
 import api from '../../lib/axios';
 
-import AppTheme from '../../shared-theme/AppTheme';
-import CssBaseline from '@mui/material/CssBaseline';
+
+
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
@@ -18,7 +18,7 @@ const ProtectedRoute = ({children}: { children: JSX.Element }) => {
             try {
                 await api.get('/api/auth/me');
                 setIsAuthorized(true);
-            } catch (e) {
+            } catch {
                 setIsAuthorized(false);
             } finally {
                 setAuthChecked(true);

@@ -1,5 +1,5 @@
-import React from 'react';
-import { List, ListItem, ListItemText, Typography, Chip, Box } from '@mui/material';
+
+import { List, ListItem, ListItemText, Chip, Box } from '@mui/material';
 
 interface ScoreSummaryProps {
     count: { A: number; B: number; C: number };
@@ -27,7 +27,7 @@ export default function ScoreSummary({ count,maxRatings, getChipColor }: ScoreSu
                             label={`${score.count}/${score.max}`}
                             color={getChipColor(score.name as 'A' | 'B' | 'C', score.count, score.max)}
                             variant="outlined"
-                            size="large"
+                            size="medium"
                             sx={{ minWidth: 'fit-content' }}
                         />
                     </Box>

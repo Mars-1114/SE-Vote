@@ -4,28 +4,31 @@ import com.isslab.se_form_backend.model.FormScoreRecord;
 import com.isslab.se_form_backend.model.FormSubmission;
 import com.isslab.se_form_backend.model.PresenterGrade;
 import com.isslab.se_form_backend.model.ReviewerGrade;
+import com.isslab.se_form_backend.util.CourseTime;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedWriter;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.time.LocalDateTime;
 
 
 @Slf4j
 public class CsvWriter {
-    public static void writePresenterGrades(List<PresenterGrade> grades, String fileDir, String week) throws IOException {
+    private final CourseTime courseTime;
+
+    public CsvWriter(CourseTime courseTime) {
+        this.courseTime = courseTime;
+    }
+
+    public void writePresenterGrades(List<PresenterGrade> grades, String fileDir, String week) throws IOException {
         Path dir = Paths.get(fileDir, week);
         Files.createDirectories(dir);
-        LocalDateTime now = LocalDateTime.now();
-        String date = now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        String date = courseTime.exportTimestamp();
         Path filePath = dir.resolve(String.format("presenter_%s.csv", date));
 
         try (BufferedWriter writer = Files.newBufferedWriter(
@@ -45,7 +48,7 @@ public class CsvWriter {
         }
     }
 
-    public static void writeReviewerGrades(List<ReviewerGrade> grades, String fileDir, String week) throws IOException {
+    public void writeReviewerGrades(List<ReviewerGrade> grades, String fileDir, String week) throws IOException {
         Path dir = Paths.get(fileDir, week);
         Files.createDirectories(dir);
 
@@ -63,8 +66,7 @@ public class CsvWriter {
         for (Map.Entry<String, List<String>> e : bucket.entrySet()) {
             String presenterId = e.getKey();
             List<String> lines = e.getValue();
-            LocalDateTime now = LocalDateTime.now();
-            String date = now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+            String date = courseTime.exportTimestamp();
             Path file = dir.resolve(String.format("reviewer_%s_%s.csv", presenterId, date));
 
             try (BufferedWriter w = Files.newBufferedWriter(
@@ -79,11 +81,10 @@ public class CsvWriter {
         }
     }
 
-    public static void writeFormSubmissions(List<FormSubmission> submissions, String fileDir, String week) throws IOException {
+    public void writeFormSubmissions(List<FormSubmission> submissions, String fileDir, String week) throws IOException {
         Path dir = Paths.get(fileDir, week);
         Files.createDirectories(dir);
-        LocalDateTime now = LocalDateTime.now();
-        String date = now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        String date = courseTime.exportTimestamp();
         Path filePath = dir.resolve(String.format("form_submissions_%s.csv", date));
 
         try (BufferedWriter writer = Files.newBufferedWriter(
@@ -110,11 +111,10 @@ public class CsvWriter {
         }
     }
 
-    public static void writeScoreRecords(List<FormSubmission> scoreRecords, String fileDir, String week) throws IOException {
+    public void writeScoreRecords(List<FormSubmission> scoreRecords, String fileDir, String week) throws IOException {
         Path dir = Paths.get(fileDir, week);
         Files.createDirectories(dir);
-        LocalDateTime now = LocalDateTime.now();
-        String date = now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        String date = courseTime.exportTimestamp();
         Path filePath = dir.resolve(String.format("score_records_%s.csv", date));
 
         try (BufferedWriter writer = Files.newBufferedWriter(

@@ -1,11 +1,11 @@
 import * as React from 'react';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
+
+
+
 import Typography from '@mui/material/Typography';
-import {Chip, Divider, Grid, Paper} from "@mui/material";
+import {Divider, Paper} from "@mui/material";
 import ScoreSummary from "./ScoreSummary.tsx";
-import SidePageWrapper from "../SidePageWrapper.tsx";
+
 
 interface InfoProps {
     count: { A: number; B: number ; C: number };
@@ -14,7 +14,7 @@ interface InfoProps {
 }
 
 export default function Info({count, maxRatings, week}: InfoProps) {
-    const getChipColor = (grade: 'A' | 'B' | 'C', currentCount: number, maxRating: number) => {
+    const getChipColor = (_grade: 'A' | 'B' | 'C', currentCount: number, maxRating: number) => {
         if (currentCount > maxRating) return 'error';
         if (currentCount === maxRating) return 'success';
         if (currentCount === 0) return 'warning';

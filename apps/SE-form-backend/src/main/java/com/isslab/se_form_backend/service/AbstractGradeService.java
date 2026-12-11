@@ -11,7 +11,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.apache.commons.math3.stat.descriptive.DescriptiveStatistics;
-import org.springframework.beans.factory.annotation.Value;
+import com.isslab.se_form_backend.config.GradingProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -25,9 +26,13 @@ public abstract class AbstractGradeService {
     private static final double zScoreThreshold = 2.5;
     private static final double outlierGrade = 60.0;
 
-    //score 對照 grade，可從 application.yaml 修改
-    @Value("#{${score}}")
+    // Transitional legacy calculator: use the same validated mapping as future calculators.
     private Map<String, Double> scoreMap;
+
+    @Autowired
+    public void configureScores(GradingProperties properties) {
+        this.scoreMap = properties.scores();
+    }
 
     private final Map<String, Double> presenterGradeMap = new HashMap<>(); // reviewerId : presenterGradeByReviewer
     private final Map<String, Double> reviewerGradeMap = new HashMap<>(); // reviewerId : reviewerGrade

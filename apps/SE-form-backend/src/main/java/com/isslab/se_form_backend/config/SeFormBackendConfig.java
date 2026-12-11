@@ -1,6 +1,8 @@
 package com.isslab.se_form_backend.config;
 
 import com.isslab.se_form_backend.helper.CsvReader;
+import com.isslab.se_form_backend.helper.CsvWriter;
+import com.isslab.se_form_backend.util.CourseTime;
 import com.isslab.se_form_backend.helper.FormScoreCsvImporter;
 import com.isslab.se_form_backend.helper.FormSubmissionImporter;
 import com.isslab.se_form_backend.repository.*;
@@ -43,11 +45,11 @@ public class SeFormBackendConfig {
 //    }
 
     @Bean
-    public AbstractStudentRoleService presenterServiceAbstract(PresenterRepository presenterRepository, AbstractStudentService studentService){
+    public AbstractStudentRoleService presenterServiceAbstract(PresenterRepository presenterRepository, AbstractStudentService studentService, CourseTime courseTime){
         if (MOCK) {
             return new MockPresenterService();
         }
-        return new PresenterService(presenterRepository, studentService);
+        return new PresenterService(presenterRepository, studentService, courseTime);
     }
 
     @Bean
@@ -88,8 +90,8 @@ public class SeFormBackendConfig {
     }
 
     @Bean
-    public PresenterService presenterService(PresenterRepository presenterRepository, AbstractStudentService studentService) {
-        return new PresenterService(presenterRepository, studentService);
+    public PresenterService presenterService(PresenterRepository presenterRepository, AbstractStudentService studentService, CourseTime courseTime) {
+        return new PresenterService(presenterRepository, studentService, courseTime);
     }
 
     @Bean
@@ -98,8 +100,8 @@ public class SeFormBackendConfig {
     }
 
     @Bean
-    public FormProcessingService formProcessingService(AbstractFormSubmissionService formSubmissionService, AbstractFormScoreRecordService formScoreRecordService, AbstractStudentService studentService) {
-        return new FormProcessingService(formSubmissionService, formScoreRecordService, studentService);
+    public FormProcessingService formProcessingService(AbstractFormSubmissionService formSubmissionService, AbstractFormScoreRecordService formScoreRecordService, AbstractStudentService studentService, CourseTime courseTime) {
+        return new FormProcessingService(formSubmissionService, formScoreRecordService, studentService, courseTime);
     }
 
     @Bean
@@ -108,8 +110,13 @@ public class SeFormBackendConfig {
     }
 
     @Bean
-    public ExportService exportService(PresenterService presenterService, ReviewerService reviewerService, FormProcessingService formProcessingService) {
-        return new ExportService(presenterService, reviewerService, formProcessingService);
+    public CsvWriter csvWriter(CourseTime courseTime) {
+        return new CsvWriter(courseTime);
+    }
+
+    @Bean
+    public ExportService exportService(PresenterService presenterService, ReviewerService reviewerService, FormProcessingService formProcessingService, CsvWriter csvWriter) {
+        return new ExportService(presenterService, reviewerService, formProcessingService, csvWriter);
     }
 }
 

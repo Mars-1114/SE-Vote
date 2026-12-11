@@ -1,4 +1,10 @@
 # SE Form Webapp Documents for TAs
+
+本機開發與構建方式請參閱 [Development baseline (T02)](docs/development.md)。
+目前使用 Java 25、Node 24.20.0；隨附 PostgreSQL Compose 的主機 port 為 5433。
+新的設定使用 `grading.scores`，取代下方舊版操作說明中的頂層 `score`。
+以下 TA 操作流程將於 T14 配合新版 API 更新。
+
 1. 用 VS-code 開啟並下載 Extension: Markdown Preview Enhanced
 2. 右鍵點擊本文件的預覽視窗
 3. 選擇 Markdown Preview Enhanced: Open preview to the side

@@ -19,6 +19,12 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Pass explicit options for the installed TS rule wrapper / ESLint 9 pair.
+      '@typescript-eslint/no-unused-expressions': ['error', {
+        allowShortCircuit: false,
+        allowTernary: false,
+        allowTaggedTemplates: false,
+      }],
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

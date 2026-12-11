@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
+
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Step from '@mui/material/Step';
@@ -18,8 +18,8 @@ import Rule from './Rule';
 import Info from './Info';
 import Score from './Score';
 import Comment, {MAX_COMMENT_LENGTH} from './Comment.tsx';
-import AppTheme from '../../shared-theme/AppTheme';
-import {useCallback, useEffect, useState} from "react";
+
+import {useCallback, useState} from "react";
 import api from "../../lib/axios.ts";
 import {usePresenters} from "../../hook/usePresenters.ts";
 import {Presenter} from "../../types/presenter.ts";
@@ -76,7 +76,7 @@ const STORAGE_KEY = 'presenter_scores';
 const STEP_STORAGE_KEY = 'presenter_step';
 const TOKEN_STORAGE_KEY = 'token';
 
-export default function FormPage(props: { disableCustomTheme?: boolean }) {
+export default function FormPage() {
     const [week, setWeek] = useState('');
 
     const { presenters } = usePresenters();
@@ -123,7 +123,7 @@ export default function FormPage(props: { disableCustomTheme?: boolean }) {
     });
 
     const [error, setError] = React.useState('');
-    const [hasRestoredData, setHasRestoredData] = React.useState(false);
+    const [, setHasRestoredData] = React.useState(false);
 
     React.useEffect(() => {
         api.get('/api/info/week/current')
@@ -138,7 +138,6 @@ export default function FormPage(props: { disableCustomTheme?: boolean }) {
     React.useEffect(() => {
         if (typeof window !== 'undefined') {
             const savedScores = sessionStorage.getItem(STORAGE_KEY);
-            const savedStep = sessionStorage.getItem(STEP_STORAGE_KEY);
             if (savedScores && Object.keys(JSON.parse(savedScores)).length > 0) {
                 setHasRestoredData(true);
             }
@@ -256,7 +255,7 @@ export default function FormPage(props: { disableCustomTheme?: boolean }) {
         };
 
         try {
-            const res = await api.post('/api/form-processing/', payload);
+            await api.post('/api/form-processing/', payload);
             // 清除 sessionStorage
             sessionStorage.removeItem(STORAGE_KEY);
             sessionStorage.removeItem(STEP_STORAGE_KEY);

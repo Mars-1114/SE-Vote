@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # build-frontend.sh - 最簡單版本
 echo "構建前端..."
@@ -15,9 +16,9 @@ cd "$FRONTEND_DIR"
 echo "安裝 dependency..."
 npm ci
 
-# 構建（跳過 TypeScript 檢查）
+# TypeScript 檢查與 Vite 構建
 echo "構建前端..."
-npx vite build
+npm run build
 
 # 檢查是否構建成功
 if [ ! -d "dist" ]; then

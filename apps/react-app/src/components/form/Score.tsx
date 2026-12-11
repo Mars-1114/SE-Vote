@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import {useEffect, useState} from 'react';
 import {
     Box,
     Typography,
@@ -8,8 +8,6 @@ import {
     Paper,
     Divider,
     Alert,
-    Chip,
-    Grid,
 } from '@mui/material';
 import {Presenter} from "../../types/presenter.ts";
 

@@ -1,10 +1,14 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: planning only; no application changes authorized by this document.
+Status: T01 planning and T02 implementation complete. T03 and later implementation tasks have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
-T01 completed on 2026-12-10: policy decisions, endpoint disposition, payload examples and CSV contracts are recorded below. These are implementation contracts, not existing API behavior. Application implementation has not started.
+T01 completed on 2026-12-10: policy decisions, endpoint disposition, payload examples and CSV contracts are recorded below. The redesigned API contracts are not yet implemented; subsequent T02 baseline work is recorded separately.
+
+T02 implemented and verified on 2026-12-10 under the subsequent explicit implementation request. The T01 endpoint/schema redesign remains future work; T02 changes only configuration/time integration and the checked build baseline.
+
+T02 configuration follow-up on 2026-12-11: the example and development guide now use direct YAML values with credential placeholders instead of backend environment-variable substitution. All 17 configuration tests passed again; private `application.yaml` remains unchanged. T03 has not started.
 
 ## 1. Requirements and boundaries
 
@@ -508,10 +512,35 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 
 ### T02 — Establish grading configuration, UTC+8 clock, and build baseline
 
+- **Status:** Complete, initially implemented and verified on 2026-12-10; direct-YAML configuration follow-up verified on 2026-12-11 with all 17 configuration tests passing. T03 has not started; no entity or repository definitions were changed.
 - **Scope:** Define validated settings for t (default 0.25, range 0–1), reviewer threshold 0.3815, A/B/C map, and presenter target T = 90. The support threshold is the agreed policy value; exposing it as editable is not required. Complete `application-example.yaml` with semester start, TA email, DB/output settings. Use an explicit fixed UTC+08:00 clock for current week, submission timestamps, and export filenames. Align Node/build scripts/Docker with actual manifests and use the normal type-checked frontend build. Document host DB port 5433 for bundled Compose; do not edit private local credentials.
 - **Dependencies:** Completed T01 for the precision/API timestamp contract; setting names are selected within T02 and documented consistently. Formula defaults are already settled.
 - **Acceptance criteria:** Mapping and target constraints from the presenter document are validated; UTC+8 behavior does not depend on host/browser timezone. A documented fresh configuration starts the app. Java 25 is preserved unless an actual build blocker justifies a separate change. Build checks cannot silently bypass TypeScript. No dependency upgrade project is introduced.
 - **Verification:** Focused config validation cases for defaults and invalid t/map/T; clock tests across UTC+8 midnight and semester week boundaries. Compile/package with the declared toolchain; check exact Node engine requirements from dependency metadata. Record pre-existing unrelated failures rather than claiming they are caused by this redesign.
+
+#### T02 implementation and verification record
+
+- `GradingProperties` binds `grading.t`, `grading.presenter-target` and `grading.scores`; validates finite values, t bounds, exact A/B/C categories, mapping order/range and target bounds. Defaults are 0.25, 90 and 100/85/70. The reviewer policy threshold remains the constant 0.3815. The current legacy calculator consumes the validated score mapping only; T07/T08 formulas are not implemented early.
+- `CourseTimeConfig` provides an injectable Clock fixed to UTC+08:00; `CourseTime` supplies course date/week, offset submission text and filename timestamps. PresenterService, FormProcessingService and all four CsvWriter paths now use it. Submission time is server-generated, replacing client time. Existing String week/timestamp entity fields and old endpoints stay in place until their scheduled tasks.
+- The public example YAML uses direct values for host DB port 5433, semester start, TA email, grading settings, Jackson timezone and output paths, with explicit non-secret placeholders for the database password, admin password and JWT key. Users replace those placeholders in their Git-ignored private copy; no backend terminal environment-variable setup is required. `docs/development.md` explains that Docker Compose's separate PostgreSQL credential setup is not supplied by Spring YAML. It also documents replacing legacy top-level `score` with `grading.scores`. Private application files were not modified. New t/target settings are groundwork and do not claim to activate future formulas.
+- Node baseline is 24.20.0 in `.nvmrc`, package engines and Docker; installed Vite/plugin/Rolldown engine declarations support it. Java 25 is retained. Docker and scripts run the normal TypeScript-checked build and Maven packaging with tests; backend script uses the Maven Wrapper. Scripts fail fast. `.gitattributes` enforces LF for shell scripts and the Unix wrapper after a Bash check exposed CRLF parsing failure.
+- Existing frontend baseline failures were corrected with unused-declaration cleanup, accurate AuthContext setter types, valid MUI Chip size and equivalent typed theme-shadow construction. The installed ESLint rule-wrapper crash was fixed with explicit options; stale references to an unavailable lint rule were removed. No dependencies were upgraded and the voting UI behavior was not redesigned. AuthContext's type fix originally listed in T11 is already complete as a T02 build prerequisite.
+
+| Check performed | Result |
+| --- | --- |
+| 2026-12-11: `./mvnw.cmd --batch-mode --no-transfer-progress -Dtest=GradingPropertiesTest test` after direct-YAML update | PASS: 17 tests, 0 failures/errors/skips. The example loads without injected credential environment properties and its direct credential placeholders are asserted. No database connection or private configuration was used. |
+| `java -version`, `node --version`, installed package engine metadata | Temurin 25.0.5; Node 24.20.0; locked Vite 8.3.7 / plugin-react 6.3.0 / Rolldown 1.2.18 each accept `^20.19.0 || >=22.12.0` |
+| Windows `./mvnw.cmd --batch-mode --no-transfer-progress test` | PASS: 24 tests, 0 failures/errors/skips (17 settings cases, 4 clock cases, 3 existing-service integration cases) |
+| Windows `./mvnw.cmd --batch-mode --no-transfer-progress package` | PASS, including those 24 tests and executable JAR creation |
+| `npm run build` | PASS with TypeScript checks enabled; non-blocking Vite >500 kB chunk warning remains |
+| `npm run lint` | PASS, 0 errors; one existing AuthContext fast-refresh warning remains |
+| `docker build -t se-vote:t02 .` with final application sources | PASS: Node 24 frontend build, Java 25 backend compile/package, all 24 tests in the Linux builder |
+| Both build scripts checked by Bash in a read-only container mount | PASS after LF normalization |
+| Packaged JAR using public example config and disposable PostgreSQL 14 | PASS: starts and current-week endpoint returns week 14 for the configured semester/date |
+| Final image using public example config and disposable PostgreSQL 14 | PASS: page and built JS asset return HTTP 200; week=14, TA email resolves, test admin login returns a token |
+| `git diff --check`; entity/repository diff inspection | PASS; no T03 schema/entity/repository changes |
+
+The undated full-suite, packaging, Docker and startup results above are the original 2026-12-10 baseline evidence, before the direct-YAML follow-up; they were not rerun on 2026-12-11. The follow-up reran only the affected configuration tests and verified the private file's checksum stayed unchanged. All settings/clock tests avoid the private configuration and real database. Original startup smoke checks used synthetic credentials and a dedicated disposable database without host volumes; only the existing implementation's tables were initialized there. Temporary smoke services were cleaned up after that verification. No production deployment, user-database reset or schema redesign is part of T02. Java/Maven/Mockito deprecation and dynamic-agent warnings are non-blocking existing toolchain warnings. Configuration-binding warnings from invalid-setting test cases are expected; the 17-test follow-up suite completed successfully.
 
 ### T03 — Implement the seven-table fresh schema and repository identities
 
@@ -571,7 +600,7 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 
 ### T11 — Replace the student rating interface with best/worst and roll-call views
 
-- **Scope:** Update FormPage, Score, Rule, Info/InfoMobile/ScoreSummary, presenter types/hooks and form payload. Provide exactly two distinct choices in voting mode, implicit B explanation and optional comment; omit voting entirely in roll call while keeping comment/submission; show no-class and unqualified outcomes from authoritative context. Preserve theme, account navigation and responsive layout. Scope draft data to reviewer/week/mode; avoid stale scores after logout, mode changes or errors. Fix AuthContext's declaration/provider mismatch as required for the normal build.
+- **Scope:** Update FormPage, Score, Rule, Info/InfoMobile/ScoreSummary, presenter types/hooks and form payload. Provide exactly two distinct choices in voting mode, implicit B explanation and optional comment; omit voting entirely in roll call while keeping comment/submission; show no-class and unqualified outcomes from authoritative context. Preserve theme, account navigation and responsive layout. Scope draft data to reviewer/week/mode; avoid stale scores after logout, mode changes or errors. AuthContext's declaration/provider mismatch was already fixed in T02; preserve that checked-build baseline while adapting new context contracts.
 - **Dependencies:** T05 and finalized public contracts in T10; T02 build baseline.
 - **Acceptance criteria:** For 2–4 participating presenters the user selects one best and one different worst and never rates each presenter A/B/C. Roll call submits null IDs plus optional comment. A failed context request is not displayed as a legitimate no-class result. Qualification changes or invalid choices are handled using backend errors. Old quota text and per-presenter score-array/time construction are removed. Drafts do not leak to another reviewer or week. Wherever grades are displayed, format them to one decimal with half-up rounding consistent with exports; do not coerce NULL to 0.0 or alter stored/calculation values.
 - **Verification:** TypeScript-checked production build and lint, noting pre-existing unrelated warnings. Focused interaction checks/tests for distinct selection, all supported counts, mobile/desktop, loading/error, no class, roll call, qualification denial, draft restoration/isolation and successful submit. There is no existing frontend test framework: select a small appropriate interaction harness only if needed, and include a browser walkthrough against the real API; do not introduce a large test platform solely for this task.
@@ -624,6 +653,6 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 
 ## 7. Planning deliverable and next action
 
-T01 is complete as a planning deliverable as of 2026-12-10: policies, grading decision table, API/CSV contracts and source/manual reconciliation are recorded in section 3. T02–T15 are pending. This plan is the only artifact changed by these planning requests. Application code, authoritative requirements documents, configuration, database and README/manual remain unchanged. No application tests or endpoint calls were run for these documentation-only updates.
+T01 planning and T02 implementation are complete as of 2026-12-10. T02's changes and verification evidence are recorded above, with a local development guide linked from README. The three authoritative requirements documents and private configuration remain unchanged. T03–T15 are pending; T03 has explicitly not been started.
 
-Next implementation task: T02, configuration/clock/toolchain baseline, followed by T03's fresh schema. No further C1–C5 policy answer or API/CSV drafting is required to start. The plan is in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T03's fresh schema. No further C1–C5 policy answer or API/CSV drafting is required. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

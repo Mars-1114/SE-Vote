@@ -1,6 +1,6 @@
-import React, {useEffect, useState} from "react";
-import AppTheme from "../../shared-theme/AppTheme.tsx";
-import CssBaseline from "@mui/material/CssBaseline";
+import React, {useState} from "react";
+
+
 import CardWrapper from "../CardWrapper.tsx";
 import Typography from "@mui/material/Typography";
 import FormControl from "@mui/material/FormControl";
@@ -17,7 +17,7 @@ import IconButton from "@mui/material/IconButton";
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import {FormHelperText} from "@mui/material";
-import axios from "axios";
+
 import {ROUTES} from "../../constants/routes.ts";
 import {useNavigate} from "react-router-dom";
 import BackgroundWrapper from "../BackgroundWrpper.tsx";
@@ -25,7 +25,7 @@ import ColorModeSelect from "../../shared-theme/ColorModeSelect.tsx";
 import {useAuth} from "../../context/AuthContext.tsx";
 
 
-export default function ChangePassword(props: { disableCustomTheme?: boolean }) {
+export default function ChangePassword() {
     const [matchError, setMatchError] = useState<string | null>(null);
     const [showPassword, setShowPassword] = React.useState(false);
 
@@ -55,7 +55,7 @@ export default function ChangePassword(props: { disableCustomTheme?: boolean }) 
         }
 
         try {
-            const res = await api.post(
+            await api.post(
                 '/api/password/change',
                 { oldPassword, newPassword },
             );

@@ -19,6 +19,7 @@ declare module '@mui/material/styles' {
         900: string;
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Merge the color scale into MUI's existing interface.
     interface PaletteColor extends ColorRange {}
 
     interface Palette {
@@ -394,10 +395,7 @@ export const shape = {
     borderRadius: 8,
 };
 
-// @ts-ignore
-const defaultShadows: Shadows = [
-    'none',
-    'var(--template-palette-baseShadow)',
-    ...defaultTheme.shadows.slice(2),
-];
+const defaultShadows: Shadows = [...defaultTheme.shadows];
+defaultShadows[0] = 'none';
+defaultShadows[1] = 'var(--template-palette-baseShadow)';
 export const shadows = defaultShadows;
