@@ -13,7 +13,8 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      # Initialize an empty target with db/schema-v1.sql, then validate it.
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:

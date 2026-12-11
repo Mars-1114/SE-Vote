@@ -1,12 +1,19 @@
 package com.isslab.se_form_backend.repository;
 
 import com.isslab.se_form_backend.entity.FormScoreRecordEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import java.util.*;
 
-import java.util.List;
-
-public interface FormScoreRecordRepository extends JpaRepository<FormScoreRecordEntity, Long> {
-    FormScoreRecordEntity findByFormIdAndPresenterId(Long formId, String presenterId);
-    List<FormScoreRecordEntity> findByFormIdIn(List<Long> formIds);
-    List<FormScoreRecordEntity> findByFormIdAndReviewerIdInAndPresenterIdIn(Long formId, List<String> reviewerIds, List<String> presenterIds);
+/** Compile-time adapter only; no obsolete table is queried or written. */
+@Deprecated
+@Repository("legacyFormScoreRecordRepository")
+public class FormScoreRecordRepository {
+    public List<FormScoreRecordEntity> findAll() { throw new LegacyPersistenceUnavailableException(); }
+    public Optional<FormScoreRecordEntity> findById(Long id) { throw new LegacyPersistenceUnavailableException(); }
+    public FormScoreRecordEntity findByFormIdAndPresenterId(Long formId, String presenterId) { throw new LegacyPersistenceUnavailableException(); }
+    public List<FormScoreRecordEntity> findByFormIdIn(List<Long> formIds) { throw new LegacyPersistenceUnavailableException(); }
+    public List<FormScoreRecordEntity> findByFormIdAndReviewerIdInAndPresenterIdIn(Long formId, List<String> reviewers, List<String> presenters) { throw new LegacyPersistenceUnavailableException(); }
+    public FormScoreRecordEntity save(FormScoreRecordEntity entity) { throw new LegacyPersistenceUnavailableException(); }
+    public List<FormScoreRecordEntity> saveAll(Iterable<FormScoreRecordEntity> entities) { throw new LegacyPersistenceUnavailableException(); }
+    public void deleteById(Long id) { throw new LegacyPersistenceUnavailableException(); }
 }

@@ -1,5 +1,8 @@
 # SE Form Webapp Documents for TAs
 
+T03 新資料模型與空白資料庫初始化請參閱 [Fresh persistence model](docs/database-schema.md)。
+目前 T04 之後的登入、匯入與各項操作尚未接上新版 repositories，舊操作介面暫時無法使用。
+
 本機開發與構建方式請參閱 [Development baseline (T02)](docs/development.md)。
 目前使用 Java 25、Node 24.20.0；隨附 PostgreSQL Compose 的主機 port 為 5433。
 新的設定使用 `grading.scores`，取代下方舊版操作說明中的頂層 `score`。

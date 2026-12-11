@@ -1,22 +1,16 @@
 package com.isslab.se_form_backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
 
 @Getter
 @Setter
-@Entity
 @Builder
-@Table(
-        name = "presenter",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"presenterId", "week"})
-)
 @NoArgsConstructor
 @AllArgsConstructor
+/** Compile-only legacy DTO. The mapped T03 entities live in persistence.entity. */
+@Deprecated
 public class PresenterGradeEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String presenterId;
@@ -24,6 +18,5 @@ public class PresenterGradeEntity {
     private int presentOrder;
     private double grade;
 
-    @Column(nullable = false, columnDefinition = "boolean default true")
     private boolean participate;
 }

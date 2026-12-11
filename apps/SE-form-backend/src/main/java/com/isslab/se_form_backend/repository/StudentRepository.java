@@ -1,27 +1,18 @@
 package com.isslab.se_form_backend.repository;
 
 import com.isslab.se_form_backend.entity.StudentEntity;
-import com.isslab.se_form_backend.model.Student;
-import jakarta.transaction.Transactional;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import java.util.*;
 
-import java.util.Optional;
-import java.util.Set;
-
-public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
-    Optional<StudentEntity> getStudentByStudentId(String studentId);
-
-    @Query("SELECT s.studentId FROM StudentEntity s")
-    Set<String> getAllStudentIds();
-
-    @Transactional
-    void deleteByStudentId(String studentId);
-
-    @Query("SELECT s.name FROM StudentEntity s WHERE s.studentId = :studentId")
-    String getNameByStudentId(@Param("studentId") String studentId);
-
-    @Query("SELECT s.password FROM StudentEntity s WHERE s.studentId = :studentId")
-    String getPasswordByStudentId(@Param("studentId") String studentId);
+/** Compile-time adapter only; no obsolete table is queried or written. */
+@Deprecated
+@Repository("legacyStudentRepository")
+public class StudentRepository {
+    public Optional<StudentEntity> getStudentByStudentId(String id) { throw new LegacyPersistenceUnavailableException(); }
+    public Set<String> getAllStudentIds() { throw new LegacyPersistenceUnavailableException(); }
+    public void deleteByStudentId(String id) { throw new LegacyPersistenceUnavailableException(); }
+    public String getNameByStudentId(String id) { throw new LegacyPersistenceUnavailableException(); }
+    public String getPasswordByStudentId(String id) { throw new LegacyPersistenceUnavailableException(); }
+    public StudentEntity save(StudentEntity entity) { throw new LegacyPersistenceUnavailableException(); }
+    public List<StudentEntity> saveAll(Iterable<StudentEntity> entities) { throw new LegacyPersistenceUnavailableException(); }
 }

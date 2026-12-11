@@ -1,21 +1,15 @@
 package com.isslab.se_form_backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
 
 @Getter
 @Setter
-@Entity
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(
-        name = "form_submission",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"submitterId", "week"})
-)
+/** Compile-only legacy DTO. The mapped T03 entities live in persistence.entity. */
+@Deprecated
 public class FormSubmissionEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String submitterId;

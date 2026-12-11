@@ -1,8 +1,10 @@
 # Local development and build baseline (T02)
 
-This setup uses the existing database model and endpoints. The schema redesign,
-best/worst UI and new grading formulas are later tasks; T02 only establishes
-validated settings, a fixed UTC+8 clock and checked builds.
+T02 established validated settings, a fixed UTC+8 clock and checked builds.
+T03 now provides the [fresh persistence model](database-schema.md). Read that
+guide before starting a database: the model has changed, but T04 and later caller
+workflows are not implemented yet, so legacy application operations are temporarily
+unavailable. Best/worst UI and new grading formulas remain later tasks.
 
 ## Toolchain
 
@@ -73,9 +75,10 @@ Run the backend with the explicit external file:
 .\mvnw.cmd spring-boot:run '-Dspring-boot.run.arguments=--spring.config.location=file:./application.yaml'
 ```
 
-The example uses port 8080. Its `ddl-auto: update` is the existing implementation's
-development setting; it is **not** a migration procedure for the seven-table
-redesign. T02 does not reset or migrate any database.
+The example uses port 8080 and now sets `ddl-auto: validate`. First initialize an
+empty target using the [T03 schema procedure](database-schema.md). An existing
+private config is not overwritten; if it still says `update`, use the command-line
+validation override shown there. Do not use Hibernate update to migrate old tables.
 
 ### Grading properties
 
@@ -106,12 +109,13 @@ The new t/target/threshold behavior will be connected in T07/T08.
 
 `CourseTime` uses an injectable `Clock` with the fixed offset **UTC+08:00**.
 Week calculation uses the course date, not the host timezone. Before the semester
-start, the existing week-1 behavior is preserved. Submission timestamps are
-generated server-side with second precision, for example
-`2026-12-10T14:05:09+08:00`; a client's formatted time is ignored. Existing
-String submission columns remain in place until T03. All four current CSV
-writers obtain filename timestamps from the same clock, including `+0800`.
-Their legacy columns/precision and filename collision handling are T12 work.
+start, the existing week-1 behavior is preserved. T02's service clock creates
+server-side text at second precision, for example `2026-12-10T14:05:09+08:00`.
+T03's mapped submission uses OffsetDateTime and a native PostgreSQL timestamp
+with time zone; the complete ballot workflow is T05 work. The legacy service/CSV
+helpers still use the clock, but their repository-backed operations are unavailable
+until their callers are replaced. Legacy export columns/precision and filename
+collision handling remain T12 work.
 
 ## Frontend
 
@@ -163,5 +167,6 @@ docker build -t se-vote:t02 .
 
 The image exposes port 8080 and packages frontend assets in the Spring Boot JAR.
 Runtime still needs external configuration/credentials and a reachable database;
-no secrets are copied into the image. No T03 schema or T07/T08 formula changes
-are included in this baseline.
+no secrets are copied into the image. The image includes the T03 mappings and
+requires the initialized schema. Credential/import/UI workflows and the new
+T07/T08 formulas are not implemented in this intermediate revision.

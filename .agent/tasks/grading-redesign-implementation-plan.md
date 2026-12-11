@@ -1,14 +1,16 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02 implementation complete. T03 and later implementation tasks have not started.
+Status: T01 planning and T02–T03 implementation complete. T04 and later implementation tasks have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
 T01 completed on 2026-12-10: policy decisions, endpoint disposition, payload examples and CSV contracts are recorded below. The redesigned API contracts are not yet implemented; subsequent T02 baseline work is recorded separately.
 
-T02 implemented and verified on 2026-12-10 under the subsequent explicit implementation request. The T01 endpoint/schema redesign remains future work; T02 changes only configuration/time integration and the checked build baseline.
+T02 implemented and verified on 2026-12-10 under the subsequent explicit implementation request. T02 changes only configuration/time integration and the checked build baseline. T03's subsequent schema work is recorded separately below; the redesigned application APIs remain future work.
 
-T02 configuration follow-up on 2026-12-11: the example and development guide now use direct YAML values with credential placeholders instead of backend environment-variable substitution. All 17 configuration tests passed again; private `application.yaml` remains unchanged. T03 has not started.
+T02 configuration follow-up on 2026-12-11: the example and development guide now use direct YAML values with credential placeholders instead of backend environment-variable substitution. All 17 configuration tests passed again; private `application.yaml` remains unchanged. T03 had not started at that checkpoint.
+
+T03 implemented and verified on 2026-12-11: seven mapped tables/entities/repositories, guarded fresh DDL, PostgreSQL verification and documentation. Private configuration checksums are unchanged. T04 credentials/import workflows have not started.
 
 ## 1. Requirements and boundaries
 
@@ -512,7 +514,7 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 
 ### T02 — Establish grading configuration, UTC+8 clock, and build baseline
 
-- **Status:** Complete, initially implemented and verified on 2026-12-10; direct-YAML configuration follow-up verified on 2026-12-11 with all 17 configuration tests passing. T03 has not started; no entity or repository definitions were changed.
+- **Status:** Complete, initially implemented and verified on 2026-12-10; direct-YAML configuration follow-up verified on 2026-12-11 with all 17 configuration tests passing. At that checkpoint T03 had not started and no entity/repository definitions had changed. Subsequent T03 work is recorded below.
 - **Scope:** Define validated settings for t (default 0.25, range 0–1), reviewer threshold 0.3815, A/B/C map, and presenter target T = 90. The support threshold is the agreed policy value; exposing it as editable is not required. Complete `application-example.yaml` with semester start, TA email, DB/output settings. Use an explicit fixed UTC+08:00 clock for current week, submission timestamps, and export filenames. Align Node/build scripts/Docker with actual manifests and use the normal type-checked frontend build. Document host DB port 5433 for bundled Compose; do not edit private local credentials.
 - **Dependencies:** Completed T01 for the precision/API timestamp contract; setting names are selected within T02 and documented consistently. Formula defaults are already settled.
 - **Acceptance criteria:** Mapping and target constraints from the presenter document are validated; UTC+8 behavior does not depend on host/browser timezone. A documented fresh configuration starts the app. Java 25 is preserved unless an actual build blocker justifies a separate change. Build checks cannot silently bypass TypeScript. No dependency upgrade project is introduced.
@@ -544,10 +546,32 @@ The undated full-suite, packaging, Docker and startup results above are the orig
 
 ### T03 — Implement the seven-table fresh schema and repository identities
 
+- **Status:** Complete on 2026-12-11. T04 has not started; StudentService, CsvReader, PasswordService and authentication workflow code were not rewritten.
 - **Scope:** Map Student, Presenter, Reviewer, PresenterGrade, ReviewerGrade, FormSubmission, and Absence exactly to the model. Add composite keys for presenter/week, reviewer/week and student/week; correct String student repository IDs. Use integer weeks, nullable Double grades/support, compact best/worst choices, and timestamp mapping with the agreed UTC+8 contract. Add documented FKs and ballot integrity constraints. Adapt DTO callers and bean wiring enough to compile; remove Student password/counter dependencies as their callers move in T04/T06. Establish a repeatable fresh-schema creation procedure.
 - **Dependencies:** T01, T02.
 - **Acceptance criteria:** Fresh PostgreSQL schema matches specified keys/FKs; repeated IDs in different weeks are allowed, duplicates within a key are not. NULL grades round-trip without becoming 0. Required role data is separated from Student. No L column or data migration/backfill is added. Old physical tables are not assumed to be transformed by `ddl-auto: update`; any reset procedure targets only the explicitly selected empty development database.
 - **Verification:** PostgreSQL repository/schema integration tests for composite identity, FK rejection, same-week best/worst references, nullable values and classType mapping (false=in-service, true=daytime). Inspect generated DDL or schema metadata. No reset against a shared/nonempty database.
+
+#### T03 implementation boundary and evidence
+
+- New mapped code lives in `persistence.entity` and `persistence.repository`, selected explicitly by `config/PersistenceConfig`. There are exactly seven JPA entities and seven real Spring Data repositories. Student/Reviewer repository keys are String; PresenterWeekId, ReviewerWeekId and StudentWeekId provide the composite identities. Canonical Student has no password/counter, and canonical ReviewerGrade has no presenter dimension or stored L.
+- Read-only JPA associations describe all eight foreign keys while scalar IDs remain the write contract. Nullable grades/supports use Double. Week/order checks are positive; grade/support bounds reject NaN/infinity. A ballot has either two distinct non-NULL choices or two NULL choices, with both presenter references including the same week. Mode/qualification/registration business checks remain later tasks.
+- `db/schema-v1.sql` initializes an explicitly selected empty schema in one transaction. It refuses existing tables, including empty legacy tables, and contains no DROP, backfill, migration or destructive reset. The public example now uses `ddl-auto: validate`; the private file was not edited. `docs/database-schema.md` documents explicit initialization, validation startup and the integration profile.
+- Submission timestamps use native `timestamp(0) with time zone` and OffsetDateTime. Persist/update normalizes to whole seconds; reads expose fixed UTC+08:00. Tests use a UTC JDBC session and verify the same instant and +08:00 entity output. No extra timezone column or grade rounding was introduced.
+- **Intermediate application limitation:** old `entity` classes are now unmapped, deprecated DTOs only. Old `repository` classes are deprecated, fail-fast adapters with distinct `legacy...` bean names; they do not read/write obsolete tables. This preserves compilation/bean wiring without implementing T04 credentials/import or T05–T13 workflows early. Legacy repository-backed account/import/schedule/form/grading/export operations are temporarily unavailable and this increment is not a production release. Later tasks must import and use the new persistence types and remove the adapters. This is documented in README and both development/schema guides.
+
+| Check performed on 2026-12-11 | Result |
+| --- | --- |
+| `mvnw.cmd test` / final `mvnw.cmd package` | PASS: 26 unit/config/clock/boundary tests, 0 failures/errors/skips; executable JAR packaged |
+| `mvnw.cmd -Ppostgres-tests verify` with explicit disposable PostgreSQL URL/user/password | PASS: final 34 PostgreSQL integration cases, 0 failures/errors/skips, plus the 26-unit suite; profile also packages the app |
+| Schema metadata inspection | Exactly student, presenter, reviewer, presenter_grade, reviewer_grade, form_submission, absence; all seven PK definitions and eight FKs verified; five integer week columns; native timestamp type |
+| Repository and constraint verification | String leading-zero IDs, Boolean roles/defaults, schedule/grade/submission multiweek keys, nullable/unrounded grades/supports, absence queries, both same-week choice FKs, rejected malformed ballots/out-of-range values, duplicate PK rejection and no cascading student deletion |
+| Guard rerun against initialized schema | PASS: explicit empty-schema error; existing table/data markers remain intact; no reset |
+| Final packaged app with public example and test connection overrides only | PASS: default Hibernate validation starts successfully; public week/email endpoints respond; no private YAML loaded for startup |
+| Private configuration SHA-256 before/after | Unchanged; values were not displayed or copied into tracked files |
+| `git diff --check` / T04 service diff inspection | PASS; no credential/import service implementations changed |
+
+PostgreSQL verification used only a newly created disposable PostgreSQL 14 container, with no host database mounts or real course data. Each integration case rolled back its fixtures. The test profile explicitly avoids private ConfigData and requires test.database connection properties. Negative constraint tests intentionally emit SQL constraint-error logs; they passed their rejection assertions. Temporary verification services/anonymous test volume are removed after checks. The existing database and private configuration are not reset, migrated or edited. No frontend/Docker-image rebuild was needed because this increment changes backend persistence, not frontend/build tooling.
 
 ### T04 — Adapt roster initialization, reviewer credentials, and account APIs
 
@@ -653,6 +677,6 @@ The undated full-suite, packaging, Docker and startup results above are the orig
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02 implementation are complete as of 2026-12-10. T02's changes and verification evidence are recorded above, with a local development guide linked from README. The three authoritative requirements documents and private configuration remain unchanged. T03–T15 are pending; T03 has explicitly not been started.
+T01 planning and T02–T03 implementation are complete. T03's persistence model, temporary legacy boundary, fresh-schema procedure and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T04–T15 are pending; T04 has explicitly not been started.
 
-Next task, only when authorized: T03's fresh schema. No further C1–C5 policy answer or API/CSV drafting is required. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T04 reviewer initialization/credentials and roster import on the new repositories. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

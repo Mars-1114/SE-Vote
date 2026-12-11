@@ -1,6 +1,5 @@
 package com.isslab.se_form_backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
 
 @Getter
@@ -8,14 +7,9 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Entity
-@Table(
-        name = "form_score_record",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"formId", "reviewerId", "presenterId"})
-)
+/** Compile-only legacy DTO. The mapped T03 entities live in persistence.entity. */
+@Deprecated
 public class FormScoreRecordEntity {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private Long formId;

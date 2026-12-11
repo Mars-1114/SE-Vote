@@ -73,6 +73,7 @@ class GradingPropertiesTest {
                     assertThat(context).hasNotFailed();
                     var env = context.getEnvironment();
                     assertThat(env.getRequiredProperty("spring.datasource.url")).isEqualTo("jdbc:postgresql://localhost:5433/isslab");
+                    assertThat(env.getRequiredProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
                     assertThat(env.getRequiredProperty("spring.datasource.password")).isEqualTo("<database-password>");
                     assertThat(env.getRequiredProperty("admin.password")).isEqualTo("<admin-password>");
                     assertThat(env.getRequiredProperty("jwt.secretKey")).isEqualTo("<your-private-random-key-at-least-32-bytes>");
