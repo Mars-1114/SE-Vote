@@ -20,7 +20,7 @@ export default function Rule({presenterCount, maxRatings}: RuleProps) {
     const items = [
         {
             icon: <RuleIcon sx={{ color: 'text.secondary' }} />,
-            title: '反饋規則',
+            title: '回饋規則',
             description: '請對每位報告者填寫回饋，評分由高到低為 A/B/C ，且整體評分必須符合指定人數範圍。',
         },
         {

@@ -1,10 +1,10 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T04 implementation complete. T05 and later implementation tasks have not started.
+Status: T01 planning and T02–T05 implementation complete. T06 and later implementation tasks have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
-T01 completed on 2026-12-10: policy decisions, endpoint disposition, payload examples and CSV contracts are recorded below. The redesigned API contracts are not yet implemented; subsequent T02 baseline work is recorded separately.
+T01 completed on 2026-12-10: policy decisions, endpoint disposition, payload examples and CSV contracts are recorded below. At that planning checkpoint the redesigned API contracts were not yet implemented; subsequent T02–T05 work is recorded separately.
 
 T02 implemented and verified on 2026-12-10 under the subsequent explicit implementation request. T02 changes only configuration/time integration and the checked build baseline. T03's subsequent schema work is recorded separately below; the redesigned application APIs remain future work.
 
@@ -37,6 +37,10 @@ Confirmed conversation decisions supplement those documents:
 13. Complete full reviewer grading before TA overrides. The manual forbids repeating full reviewer grading/conclusion after an override; subsequent presenter-only recalculation preserves final reviewer grades. Do not add an override marker or persisted lifecycle state to support a prohibited sequence.
 14. The manual excludes marking a reviewer absent and approving leave for a week in which they already submitted a valid ballot. Do not define ballot withdrawal or peer-population recalculation for that excluded sequence. Same-week leave approval for genuinely absent reviewers still follows the qualification and grade rules above.
 15. Retain unrounded calculation precision in grade storage. Compare thresholds and calculate the presenter shift using unrounded values. Format non-NULL grades for display and export to exactly one decimal place using half-up rounding, applied once at the output boundary. Never feed formatted grades back into calculations. This grade-formatting rule does not round supportA/supportC to one decimal.
+
+16. All website user-facing text must use Traditional Chinese with Taiwanese wording (zh-Hant-TW), including headings, navigation, buttons, form labels, validation/error messages, dialogs, tooltips, accessibility labels and UI-library defaults. Use Taiwan terms such as「軟體」「資訊」「登入」「回饋」「重設密碼」「送出」; avoid Simplified Chinese and Mainland Chinese terminology such as「軟件」「信息」「登錄」「反饋」. Set the document language to zh-Hant-TW. Proper names/acronyms (e.g. NCU, ISSLAB), A/B/C rating symbols, student data and technical API/CSV identifiers may retain their canonical form. Map API error codes to localized user-facing messages rather than rendering raw English backend messages. This rule also applies to all future/replaced components.
+
+17. Record errors during website activities and backend workflows in persisted UTF-8 backend log files at a configurable location that administrators can inspect on their machine; document host access for both direct and container deployments. Log messages may be Chinese or English (the Traditional Chinese/Taiwan wording rule applies to the website interface). Cover account/authentication/roster, context/submission, registration/attendance/leave, conclusion/grading/overrides/recalculation and exports as implemented. Include UTC+08:00 timestamp, severity, operation/route, authenticated actor when available, applicable week/record identifiers, error code/result and diagnostic cause. Unexpected failures require safe exception/stack information, not only HTTP status; distinguish expected request rejections from system failures. Exclude passwords, hashes, bearer tokens, secret configuration and raw request bodies/comments; sanitize exception details and token-bearing URLs. Client errors stay localized/sanitized. Logging must preserve rollback and does not introduce an admin dashboard, database log table or workflow state.
 
 Out of scope: final semester attendance averages, an admin dashboard, historical data migration, new late-submission/appeal policies, and proving the threshold experiment's research claims. Existing account pages and the 200-character optional comment remain unless a requirement says otherwise.
 
@@ -133,6 +137,7 @@ New routes are the canonical contract for the replacement application; removed l
 | PUBLIC | `POST /api/auth/login` | Retain username/password login and token response; reviewer hashes now come from Reviewer. |
 | REVIEWER or ADMIN | `GET /api/auth/me` | Retain with role-aware response below; admin does not need a Student row. |
 | PUBLIC | `GET /api/info/email/ta` | Retain `{"email":"ta@example.edu"}`. |
+| PUBLIC | `GET /api/info/semester` | Return `{"year":2026}` from the year of `date.semesterStartDay` in the backend configuration; the sign-in heading displays NCU plus this configured calendar year. |
 | PUBLIC | `GET /api/info/week/current` | Retain path; return `{"week":14}` with integer week, calculated in UTC+8. |
 | REVIEWER | `POST /api/password/change` | Retain `{oldPassword,newPassword}`; 204 on success. Uses authenticated Reviewer credentials. |
 | ADMIN | `POST /api/password/reset` | Retain `{studentId}` to identify a Reviewer; 204. Reset hash to configured existing default `000000`, preserve qualification. |
@@ -575,7 +580,7 @@ PostgreSQL verification used only a newly created disposable PostgreSQL 14 conta
 
 ### T04 — Adapt roster initialization, reviewer credentials, and account APIs
 
-- **Status:** Complete on 2026-12-11. T05 has not started.
+- **Status:** Complete on 2026-12-11. At the T04 checkpoint T05 had not started; subsequent T05 work is recorded below.
 - **Scope:** Update StudentService, CsvReader, authentication user lookup, PasswordService, DTOs and wiring. Import/create Reviewer rows only for daytime students, initialize qualification true and a hash of `000000`; read/change/reset reviewer hashes there. Preserve configured admin login and in-service exclusion from reviewer login. Adapt `/auth/me` so admin API use does not require a fictitious Student. Remove raw-password logging in the touched password flow.
 - **Dependencies:** T03.
 - **Acceptance criteria:** Imported students map to the documented classType; reviewer creation/password hashing is consistent between single and CSV import. Password change/reset preserves eligibility and profile data. Import/response contracts do not expose hashes. Existing tokens do not bypass qualification checks at voting submission (T05).
@@ -587,7 +592,7 @@ PostgreSQL verification used only a newly created disposable PostgreSQL 14 conta
 - Implemented the section 3 account contract: admin-only /api/students create/import/list/read/name-email patch/reference-checked delete, reviewer password change, admin password reset, role-aware /api/auth/me, and configured admin/reviewer login. Admin identity uses the configured username and requires no Student row. In-service users cannot log in; disqualified reviewers retain account access. Password operations preserve qualification and profiles.
 - JSON validation rejects coerced numeric IDs/string booleans, null/blank required values and unknown/read-only fields. CSV uses Commons CSV with strict UTF-8, optional BOM, exact headers, quoted/multiline values, logical record-number details and atomic duplicate/failure handling. No hash/credential fields are returned. Raw-password and JWT-secret logging were removed from the touched flows; account failures use sanitized error envelopes.
 - Removed singular /api/student handlers, including destructive eligibility. Routing errors remain 404/405. Student deletion checks real FK restrictions, rolls back any dependent Reviewer deletion on failure and never cascades course records. Legacy read adapters remain for later callers; old attendance/write adapters still fail fast.
-- Added docs/accounts.md and updated README/development/schema intermediate-version notes. The complete revised TA manual remains T14. No frontend, voting/context, attendance, formula or export workflow was implemented. Qualification checks on ballot submission remain a required T05 acceptance item, not a completed T04 check.
+- Added docs/accounts.md and updated README/development/schema intermediate-version notes. The complete revised TA manual remains T14. No frontend, voting/context, attendance, formula or export workflow was implemented. At that checkpoint qualification checks on ballot submission remained a T05 acceptance item; T05 verification is recorded below.
 
 | Verification | Result |
 | --- | --- |
@@ -601,10 +606,32 @@ The integration profile uses explicit synthetic credentials, the public classpat
 
 ### T05 — Provide weekly context and validated best/worst submission
 
+- **Status:** Complete on 2026-12-13. T06 has not started.
 - **Scope:** Replace generated-form/score-row persistence with compact weekly ballots. Derive mode and ordered participating presenters from same-week schedule minus Absence. Expose context containing integer week, mode, presenters and reviewer qualification for the UI. Bind reviewer identity to JWT, use UTC+8 timestamp handling, and preserve valid weekly resubmission as a replacement. Voting requires two distinct current participating IDs; roll call stores null choices and permits a comment-only submission. No-class accepts no ballot. Preserve the current optional comment limit unless revised in T01.
 - **Dependencies:** T02–T04; context/submission contracts in sections 3.1/3.4. Absence records can be supplied through repositories until T06 lands.
 - **Acceptance criteria:** Server enforces all ballot rules even if UI validation is bypassed. Ineligible/non-reviewer principals cannot cast ballots, including with previously issued tokens. Implicit B reconstruction covers exactly the same presenter set for all ballots. No client-supplied identity is trusted; no cross-week/absent presenter can be selected. Repeated valid submission yields one row with updated choices/comment.
 - **Verification:** Service/API tests for two-, three- and four-presenter ballots, same best/worst, missing/unknown/absent/cross-week choice, unauthorized user, null roll-call choices, no class, comment length, integer week and UTC+8 timestamp. Verify failure leaves no partial submission rows.
+
+#### T05 implementation and verification
+
+- Added WeeklyBallotService and the canonical GET /api/weeks/{week}/context, PUT /api/weeks/{week}/submission, and admin GET /api/weeks/{week}/submissions routes. Context returns only the caller's stored submission and participating presenters in presentOrder/presenterId order; admin lists are ordered by reviewerId.
+- Participation uses same-week Presenter minus all same-week Absence rows, including approved leave. Zero/one/two-to-four participating presenters derive NO_CLASS/ROLL_CALL/VOTING respectively. Context uses a repeatable-read transaction. An unexpected out-of-range count fails without a fallback mode; registration limits remain T10 work.
+- Every PUT binds identity to the JWT and reads the current Reviewer qualification. Admin tokens (even with USER authority), absent Reviewer records and in-service principals cannot submit. Disqualified reviewers retain context access with canSubmit=false but cannot submit or replace ballots. No reviewer absence/leave state machine or additional deadline policy was added.
+- Ballots validate distinct same-week participating choices for voting and explicit null choices for roll call. VotingChoices reconstructs A/C and implicit B over exactly the supplied common presenter set; no score rows or grades are written. Strict JSON rejects client identity, week, mode, scores, supports, grades and timestamps. Comments preserve text, default omitted values to empty, reject explicit null and use the specified 200 UTF-16-code-unit limit.
+- Each successful create/replacement writes one reviewer/week row with a server-generated fixed UTC+08:00 timestamp at second precision. A Reviewer row lock serializes concurrent first inserts and replacements; validation/persistence failures preserve the prior row. CourseTime now supplies a native OffsetDateTime as well as the existing text form.
+- Removed only the replaced legacy POST /api/form-processing/ and reviewer GET /api/presenter/ handlers. Remaining legacy admin attendance/registration and grading/export callers stay at their existing fail-fast boundary pending their tasks. T06 was not started; no attendance detection, leave approval, qualification recount, grade orchestration, registration API or UI was implemented.
+- Added docs/weekly-ballots.md and updated README, account/development/schema guides to reflect the intermediate application boundary. The full revised TA manual remains T14.
+
+| Verification | Result |
+| --- | --- |
+| Maven test | PASS: 44 unit cases, zero failures/errors/skips; includes exhaustive implicit-B checks for every valid best/worst pair across 2/3/4 presenters |
+| Maven postgres-tests verify on disposable PostgreSQL 14 | PASS: the 44-unit suite plus 80 integration cases (29 T05 ballot + 17 account + 34 schema), zero failures/errors/skips; backend packaged successfully |
+| Ballot/context API validation | PASS: integer weeks, role/identity/current qualification including stale tokens, all three modes, approved/unexcused same-week absences, old/future absences, absent/unknown/cross-week/missing/same/null choices |
+| Replacement, text and time | PASS: own-reviewer/week isolation, context restoration, mode-change revalidation, omitted/Unicode/multiline comments and UTF-16 boundaries, UTC+8 midnight/second precision with a controllable non-course-zone clock |
+| Transactions and removed routes | PASS: simultaneous first submissions both return 200 with one row; invalid and database-failed replacements preserve the original; removed routes have no compatibility writes; no attendance or grades created |
+| Private configuration / scope / whitespace | Private YAML SHA-256 baseline unchanged; authoritative requirement documents/schema unchanged; git diff --check passed; T06 untouched |
+
+The profile requires an explicit fresh disposable database with an empty public schema and no t04_accounts/t05_ballots schemas. It loads isolated/public classpath configuration with synthetic credentials, never the private application.yaml. T05 fixtures populate schedule and absence records directly, without implementing T06. The labelled disposable T05 container and its own anonymous volume were removed after verification. No frontend checks were repeated because T05 changes no frontend files.
 
 ### T06 — Implement Absence ledger, presenter absence API service, and qualification
 
@@ -634,6 +661,8 @@ The integration profile uses explicit synthetic credentials, the public classpat
 - **Acceptance criteria:** Decision-table precedence in section 3 holds for both modes. Roll-call attendees get 100 and null supports/choices; disqualified reviewers remain 0. Leave is NULL only for qualified reviewers, and approved presenters are NULL. Repeating conclusion with unchanged inputs before overrides gives identical results and no duplicate absences. TA override accepts only a present, qualified reviewer with a valid voting ballot and support-based 60; it preserves support evidence and recalculates the entire presenter group/shift. Different weeks cannot share mutable calculation state. An all-presenters-absent week records their 0/NULL results and no reviewer absence/grade rows.
 - **Verification:** PostgreSQL workflow tests for full conclude, second absence, present reviewer with one previous absence, leave restoring qualification, direct-grade precedence, roll call, no class with mixed presenter leave statuses, repeated conclude before overrides, eligible override inclusion, rejection of 75/0/NULL/missing-ballot overrides, and unchanged support/final reviewer grades on presenter-only recalculation. Test transaction rollback and independent calculations for two weeks. Verify C3/C4 restrictions in the manual; do not invent persistent override recovery or ballot-withdrawal tests for excluded sequences.
 
+- **Error logging:** Provide operation/week/error context for failed conclusion, leave approval, override and recalculation to the shared rule-17 logging boundary. Preserve rollback; ordinary grading outcomes are not system errors.
+
 ### T10 — Finish API contracts and retire unsafe administrative entry points
 
 - **Scope:** Implement sections 3.1–3.6: weekly context/submission, roster/schedule registration, presenter absence, conclude, restricted reviewer override, leave approval and grade reads. Enforce registration maximum across the entire week, not just the batch size. Update GradeInput/response DTOs to reviewer/week and nullable raw/display grades. Apply the exact legacy disposition in section 3.2, including removal of single-presenter calculation, arbitrary grade edits, score-record CRUD and destructive eligibility. Use the documented mutation verbs, authentication and error envelope; update SecurityConfig and exception responses. Export routes follow section 3.7 with T12.
@@ -641,12 +670,15 @@ The integration profile uses explicit synthetic credentials, the public classpat
 - **Acceptance criteria:** Reviewer access is limited to own submission/context; administrative changes require ADMIN. Wrong-week references and malformed IDs/choices are rejected consistently. API responses distinguish grade NULL from 0, provide gradeDisplay with half-up formatting, and expose qualification/mode without leaking hashes. Override validation enforces resolved C2 and the retry no-op specified in section 3.6. Removed routes have no handlers or compatibility aliases. No new persisted states or invented late-appeal enforcement are introduced; manual-only restrictions are documented.
 - **Verification:** Controller/security integration tests for each role and operation, spoofed reviewer IDs, stale JWT qualification, missing records, null serialization, repeated admin calls, batch+single registration exceeding four, and any retained old-route contract. Capture working example requests/responses for T14.
 
+- **Operational logging (rule 17):** Complete shared error logging and configurable host-accessible UTF-8 file output for all API/workflow paths, including existing T04/T05 routes. Adapt existing audit/exception infrastructure; current console/status logging alone is insufficient. Distinguish rejections from unexpected failures and include useful context and sanitized diagnostics. Log failures even when their database transactions roll back, without duplicate exception logging across layers. Add non-secret example settings only; leave private application.yaml unchanged.
+- **Logging verification:** Capture representative authentication/validation rejection and unexpected account/submission/grading failures in a temporary configured log file. Check UTC+8 time, operation/week/actor/error context, readable Chinese/English text and safe exception diagnostics. Sentinel passwords, hashes, tokens, secrets and raw bodies/comments must not appear. API errors remain sanitized and failed transactions leave no partial writes.
+
 ### T11 — Replace the student rating interface with best/worst and roll-call views
 
 - **Scope:** Update FormPage, Score, Rule, Info/InfoMobile/ScoreSummary, presenter types/hooks and form payload. Provide exactly two distinct choices in voting mode, implicit B explanation and optional comment; omit voting entirely in roll call while keeping comment/submission; show no-class and unqualified outcomes from authoritative context. Preserve theme, account navigation and responsive layout. Scope draft data to reviewer/week/mode; avoid stale scores after logout, mode changes or errors. AuthContext's declaration/provider mismatch was already fixed in T02; preserve that checked-build baseline while adapting new context contracts.
 - **Dependencies:** T05 and finalized public contracts in T10; T02 build baseline.
-- **Acceptance criteria:** For 2–4 participating presenters the user selects one best and one different worst and never rates each presenter A/B/C. Roll call submits null IDs plus optional comment. A failed context request is not displayed as a legitimate no-class result. Qualification changes or invalid choices are handled using backend errors. Old quota text and per-presenter score-array/time construction are removed. Drafts do not leak to another reviewer or week. Wherever grades are displayed, format them to one decimal with half-up rounding consistent with exports; do not coerce NULL to 0.0 or alter stored/calculation values.
-- **Verification:** TypeScript-checked production build and lint, noting pre-existing unrelated warnings. Focused interaction checks/tests for distinct selection, all supported counts, mobile/desktop, loading/error, no class, roll call, qualification denial, draft restoration/isolation and successful submit. There is no existing frontend test framework: select a small appropriate interaction harness only if needed, and include a browser walkthrough against the real API; do not introduce a large test platform solely for this task.
+- **Acceptance criteria:** For 2–4 participating presenters the user selects one best and one different worst and never rates each presenter A/B/C. Roll call submits null IDs plus optional comment. A failed context request is not displayed as a legitimate no-class result. Qualification changes or invalid choices are handled using backend errors. Old quota text and per-presenter score-array/time construction are removed. Drafts do not leak to another reviewer or week. All existing and replacement UI text, accessible names and UI-library defaults must follow the Traditional Chinese/Taiwan wording requirement in section 1; preserve this language baseline when replacing components. Wherever grades are displayed, format them to one decimal with half-up rounding consistent with exports; do not coerce NULL to 0.0 or alter stored/calculation values.
+- **Verification:** TypeScript-checked production build and lint, noting pre-existing unrelated warnings. Review all visible and screen-reader text for Traditional Chinese/Taiwan wording, including errors and mobile views. Focused interaction checks/tests for distinct selection, all supported counts, mobile/desktop, loading/error, no class, roll call, qualification denial, draft restoration/isolation and successful submit. There is no existing frontend test framework: select a small appropriate interaction harness only if needed, and include a browser walkthrough against the real API; do not introduce a large test platform solely for this task.
 
 ### T12 — Update weekly exports and CSV handling
 
@@ -654,6 +686,8 @@ The integration profile uses explicit synthetic credentials, the public classpat
 - **Dependencies:** Completed T01/C1 and sections 3.7/3.8, T02, T03, T09/T10.
 - **Acceptance criteria:** Exported grade 0.0, NULL and 100.0 remain distinguishable; weekly reviewer grades are not split by presenter. Roll-call supports/choices are empty per the fixed NULL convention. UTC+8 timestamps and collision-resistant filenames agree. Grade formatting uses one half-up rounding step and leaves database values unchanged. Re-export after an override reflects all adjusted presenter results. No hashed credentials are exported. Derived votes exclude roll-call fabricated ratings. Header-only empty exports, exact row sorting, successful metadata and I/O failure behavior match section 3.7.
 - **Verification:** Parse exported files back with a CSV reader using Chinese text, commas, quotes and multiline comments; assert row/key counts, nullable fields, exact agreed columns, integer week and precision. Check half-up boundaries (88.25 -> 88.3, 88.24 -> 88.2), no double rounding (88.249 -> 88.2), unchanged stored grades and unrounded support fields. Compare exports against persisted workflow fixtures before/after overrides. Test output failure reporting rather than returning success after a swallowed write error.
+
+- **Error logging:** Verify that export I/O/persistence failures appear in the backend log with export kind/week and sanitized cause, while preserving EXPORT_FAILED and no partial success.
 
 ### T13 — Remove superseded grading/storage paths and align development tooling
 
@@ -669,12 +703,16 @@ The integration profile uses explicit synthetic credentials, the public classpat
 - **Acceptance criteria:** A TA can follow exact requests for voting, roll call and no class without reading source. Manual explicitly limits overrides to eligible support-based 60s with valid ballots, requires full reviewer grading before overrides, forbids full reviewer regrading afterward, and excludes absence/leave approval after a valid same-week ballot. No-class examples retain scheduled presenters' 0/NULL grades but create no reviewer absences or grades. Null leave grades and one-decimal half-up display/export are explained without implementing semester-average logic. Examples show current fields and responses, not the previous scores-array/presenter-specific reviewer grades. No reset command silently targets a shared database.
 - **Verification:** Execute every documented request against a dedicated fresh local database in manual order using fictional student data. Check all examples/links and compare exported files. Have a review pass trace steps back to specifications; report discrepancies rather than creating new procedural rules.
 
+- **Logging manual:** Explain host/container log locations, configuration and how administrators examine a failed operation using timestamp/week/error information. Chinese or English diagnostics are allowed; examples contain no real credentials.
+
 ### T15 — Perform release-level acceptance walkthrough and record evidence
 
 - **Scope:** Exercise the integrated system and record results against the requirements matrix below. Use only synthetic reviewers and presenters. Run focused suites introduced by prior tasks plus the normal backend/frontend/package checks; avoid repeating already-passed unrelated suites without a reason.
 - **Dependencies:** T01–T14 complete; all policy decisions affecting shipped behavior resolved.
 - **Acceptance criteria:** All agreed modes, grades, workflow order, API permissions and exports work from an empty database. Formula parity and the absence of z-score filtering are demonstrated. No application artifacts or docs claim unperformed checks. Any unsupported assumption violation is reported as such, not given a fabricated fallback grade. No production deployment is implied.
 - **Verification:** `./mvnw.cmd test` and `./mvnw.cmd package` from the backend on Windows; `npm run build` and `npm run lint` from the frontend; isolated PostgreSQL integration tests and packaged SPA smoke check. Follow T14 for a representative >50-reviewer voting week and subsequent weeks yielding first/second absence, plus roll call, no class, same-week leave, TA override and export. Record commands, toolchain versions, fixture IDs, expected/actual results and remaining issues.
+
+- **Operational logging acceptance:** Trigger a representative workflow failure in the packaged host/container walkthrough. Confirm persisted logs remain accessible from the administrator's machine after the request ends, contain useful diagnostics, redact secrets and agree with the manual; confirm transaction rollback.
 
 ## 6. Cross-increment acceptance matrix
 
@@ -691,11 +729,26 @@ The integration profile uses explicit synthetic credentials, the public classpat
 | Common shift, default/configured T, no shift for direct grades | T08/T09 | Numerical tests and persistence comparison |
 | UTC+8 independent of host/browser timezone | T02/T05/T12 | Boundary clock tests and timestamp/CSV round trip |
 | No-class reviewer protection; roll-call 100 | T06/T09/T11 | API/workflow/UI walkthrough |
+| Administrator-accessible workflow error logs; Chinese or English diagnostics | T09/T10/T12/T14/T15 | Configured UTF-8 file capture, host/container access, context/redaction and rollback checks |
+| Traditional Chinese and Taiwanese UI wording, including accessible labels | T11/T15; existing-component follow-up complete | Locale/text review, frontend build and lint |
 | Nullable exports and correct CSV quoting | T12 | Parsed export fixtures |
 | Revised TA order and annual empty-schema operation | T14/T15 | Executed runbook and packaged startup evidence |
 
+### Website language follow-up — 2026-12-13
+
+Added the explicit Traditional Chinese/Taiwan wording requirement in section 1 and T11 acceptance/verification criteria. Localized existing account/form/header/theme text, button/field/dialog labels and accessible names; changed 反饋 to 回饋 and standardized 本週/身分/預設密碼. HTML now declares zh-Hant-TW and the MUI theme uses zhTW defaults. NCU remains an allowed English acronym in the sign-in heading; its year comes from the public GET /api/info/semester response, derived from date.semesterStartDay in application.yaml, with no fixed-year/current-year fallback. Proper names, A/B/C symbols, API identifiers and user-provided data keep their canonical values. This is a wording/locale follow-up only; the T11 functional redesign and T06 remain pending.
+
+Verification: TypeScript-checked npm run build passed; npm run lint passed with zero errors and the existing AuthContext fast-refresh warning. Vite retains its existing bundle-size warning. Source review covered JSX text, labels, dialogs, errors, mobile views and theme menus; proper names and A/B/C symbols are intentional exceptions.
+
+
+Semester-year follow-up: restored the NCU acronym and replaced the fixed 2025 heading with the configured semester start date's calendar year. GET /api/info/semester is public so it works before login. Configuration-binding/controller tests verify numeric years for both 2025 and 2031, independently of the current year. All 46 backend unit tests, the frontend production build and lint passed (existing warnings only). Private application.yaml was not edited.
+
+### Operational error logging requirement — 2026-12-13
+
+Added rule 17, implementation/verification responsibilities in T09/T10/T12, administrator instructions in T14 and packaged acceptance in T15. This is a plan-only update; logging code and private configuration are unchanged, and T06 remains unstarted.
+
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T04 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T05–T15 are pending; T05 has explicitly not been started.
+T01 planning and T02–T05 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs, weekly context/ballot APIs and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T06–T15 are pending; T06 has explicitly not been started.
 
-Next task, only when authorized: T05 weekly context and validated best/worst submission. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T06 Absence ledger, presenter absence API and qualification workflows. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

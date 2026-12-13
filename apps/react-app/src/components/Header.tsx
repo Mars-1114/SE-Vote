@@ -31,7 +31,7 @@ export default function Header() {
                     </Typography>
                     {username && (
                         <Typography variant="body1" sx={{ ml: 2 }}>
-                            Hi, {username}
+                            {username}，你好
                         </Typography>
                     )}
                 </Box>

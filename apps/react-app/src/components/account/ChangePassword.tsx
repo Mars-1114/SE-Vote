@@ -129,7 +129,7 @@ export default function ChangePassword() {
                             variant="h4"
                             sx={{ width: '100%', fontSize: 'clamp(2rem, 10vw, 2.15rem)' }}
                         >
-                            Change password
+                            修改密碼
                         </Typography>
                         <Box
                             component="form"
@@ -140,14 +140,14 @@ export default function ChangePassword() {
                             <Stack spacing={2}>
                                 {/* 舊密碼欄位 */}
                                 <FormControl required fullWidth variant="outlined">
-                                    <FormLabel htmlFor="password">Current password</FormLabel>
+                                    <FormLabel htmlFor="password">目前密碼</FormLabel>
                                     <OutlinedInput
                                         id="password"
                                         type={showPassword ? 'text' : 'password'}
                                         endAdornment={
                                             <InputAdornment position="end">
                                                 <IconButton
-                                                    aria-label={showPassword ? 'hide the password' : 'display the password'}
+                                                    aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
                                                     onClick={handleClickShowPassword}
                                                     onMouseDown={handleMouseDownPassword}
                                                     onMouseUp={handleMouseUpPassword}
@@ -157,20 +157,20 @@ export default function ChangePassword() {
                                                 </IconButton>
                                             </InputAdornment>
                                         }
-                                        label="password"
+                                        label="目前密碼"
                                     />
                                 </FormControl>
 
                                 {/* 新密碼欄位 */}
                                 <FormControl required fullWidth variant="outlined">
-                                    <FormLabel htmlFor="newPassword">New password</FormLabel>
+                                    <FormLabel htmlFor="newPassword">新密碼</FormLabel>
                                     <OutlinedInput
                                         id="newPassword"
                                         type={showPassword ? 'text' : 'password'}
                                         endAdornment={
                                             <InputAdornment position="end">
                                                 <IconButton
-                                                    aria-label={showPassword ? 'hide the password' : 'display the password'}
+                                                    aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
                                                     onClick={handleClickShowPassword}
                                                     onMouseDown={handleMouseDownPassword}
                                                     onMouseUp={handleMouseUpPassword}
@@ -180,20 +180,20 @@ export default function ChangePassword() {
                                                 </IconButton>
                                             </InputAdornment>
                                         }
-                                        label="New password"
+                                        label="新密碼"
                                     />
                                 </FormControl>
 
                                 {/* 確認密碼欄位 */}
                                 <FormControl required fullWidth variant="outlined" error={!!matchError}>
-                                    <FormLabel htmlFor="newPasswordCheck">Enter password again</FormLabel>
+                                    <FormLabel htmlFor="newPasswordCheck">再次輸入新密碼</FormLabel>
                                     <OutlinedInput
                                         id="newPasswordCheck"
                                         type={showPassword ? 'text' : 'password'}
                                         endAdornment={
                                             <InputAdornment position="end">
                                                 <IconButton
-                                                    aria-label={showPassword ? 'hide the password' : 'display the password'}
+                                                    aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
                                                     onClick={handleClickShowPassword}
                                                     onMouseDown={handleMouseDownPassword}
                                                     onMouseUp={handleMouseUpPassword}
@@ -203,14 +203,14 @@ export default function ChangePassword() {
                                                 </IconButton>
                                             </InputAdornment>
                                         }
-                                        label="Enter password again"
+                                        label="再次輸入新密碼"
                                     />
                                     {!!matchError && <FormHelperText>{matchError}</FormHelperText>}
                                 </FormControl>
                             </Stack>
 
                             <Button type="submit" fullWidth variant="contained" endIcon={<SendIcon />}>
-                                Submit
+                                送出
                             </Button>
                         </Box>
                     </CardWrapper>

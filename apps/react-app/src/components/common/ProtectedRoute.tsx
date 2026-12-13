@@ -39,9 +39,9 @@ const ProtectedRoute = ({children}: { children: JSX.Element }) => {
                     sx={{height: '100vh', backgroundColor: 'background.default'}}
                 >
                     <Box textAlign="center">
-                        <CircularProgress/>
+                        <CircularProgress aria-label="正在驗證身分"/>
                         <Typography variant="h6" sx={{mt: 2}}>
-                            驗證身份中，請稍候...
+                            正在驗證身分，請稍候……
                         </Typography>
                     </Box>
                 </Grid>

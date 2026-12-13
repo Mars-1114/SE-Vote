@@ -25,17 +25,17 @@ export default function ForgotPassword({ open, handleClose, email }: ForgotPassw
                 },
             }}
         >
-            <DialogTitle><span>📧 Reset password </span></DialogTitle>
+            <DialogTitle><span>📧 重設密碼 </span></DialogTitle>
             <DialogContent
                 sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%' }}
             >
                 <DialogContentText>
-                    請聯絡助教協助修改密碼：
+                    請聯絡助教協助重設密碼：
                     {email}
                 </DialogContentText>
             </DialogContent>
             <DialogActions sx={{ pb: 3, px: 3 }}>
-                <Button onClick={handleClose}>Ok</Button>
+                <Button onClick={handleClose}>確定</Button>
             </DialogActions>
         </Dialog>
     );

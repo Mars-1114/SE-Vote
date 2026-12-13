@@ -49,6 +49,7 @@ export default function ColorModeIconDropdown(props: IconButtonOwnProps) {
                 onClick={handleClick}
                 disableRipple
                 size="small"
+                aria-label="切換顯示模式"
                 aria-controls={open ? 'color-scheme-menu' : undefined}
                 aria-haspopup="true"
                 aria-expanded={open ? 'true' : undefined}
@@ -75,13 +76,13 @@ export default function ColorModeIconDropdown(props: IconButtonOwnProps) {
                 anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
             >
                 <MenuItem selected={mode === 'system'} onClick={handleMode('system')}>
-                    System
+                    跟隨系統
                 </MenuItem>
                 <MenuItem selected={mode === 'light'} onClick={handleMode('light')}>
-                    Light
+                    淺色模式
                 </MenuItem>
                 <MenuItem selected={mode === 'dark'} onClick={handleMode('dark')}>
-                    Dark
+                    深色模式
                 </MenuItem>
             </Menu>
         </React.Fragment>

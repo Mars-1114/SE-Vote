@@ -125,10 +125,10 @@ export default function SignInCard() {
                     variant="h4"
                     sx={{width: '100%', fontSize: 'clamp(2rem, 10vw, 2.15rem)'}}
                 >
-                    Welcome!
+                    歡迎使用！
                 </Typography>
                 <Typography component="p" variant="body2" sx={{mb: '0.5rem'}}>
-                    Log in to review this weeks's presenters.
+                    請先登入，為本週報告的同學評分。
                 </Typography>
             </Stack>
             <Box
@@ -179,7 +179,7 @@ export default function SignInCard() {
                             endAdornment={
                                 <InputAdornment position="end">
                                     <IconButton
-                                        aria-label={showPassword ? 'hide the password' : 'display the password'}
+                                        aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
                                         onClick={handleClickShowPassword}
                                         onMouseDown={handleMouseDownPassword}
                                         onMouseUp={handleMouseUpPassword}
@@ -197,7 +197,7 @@ export default function SignInCard() {
                 </Stack>
                 <ForgotPassword open={open} handleClose={handleClose} email={email}/>
                 <Button type="submit" fullWidth variant="contained" sx={{mt: '0.5rem'}}>
-                    Sign in
+                    登入
                 </Button>
             </Box>
         </SidePageWrapper>

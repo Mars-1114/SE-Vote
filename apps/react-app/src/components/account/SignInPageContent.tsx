@@ -14,7 +14,7 @@ const items = [
     {
         icon: <PersonAddAlt1 sx={{ color: 'text.secondary' }} />,
         title: '第一次使用嗎？',
-        description: '請以學號為帳號登入，初始密碼為000000。',
+        description: '請以學號為帳號登入，預設密碼為 000000。',
     },
     {
         icon: <LockResetIcon sx={{ color: 'text.secondary' }} />,

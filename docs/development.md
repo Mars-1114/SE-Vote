@@ -3,8 +3,9 @@
 T02 established validated settings, a fixed UTC+8 clock and checked builds.
 T03 now provides the [fresh persistence model](database-schema.md). Read that
 guide before starting a database. T04 now implements the [account and roster APIs](accounts.md).
-The frontend account callers and remaining schedule/attendance/submission/grading/export
-workflows still await their tasks. Best/worst UI and new grading formulas remain later tasks.
+T05 implements [weekly context and compact ballots](weekly-ballots.md).
+The frontend and schedule/attendance/grading/export workflows still await their
+tasks. Best/worst UI and new grading formulas remain later tasks.
 
 ## Toolchain
 
@@ -112,8 +113,9 @@ Week calculation uses the course date, not the host timezone. Before the semeste
 start, the existing week-1 behavior is preserved. T02's service clock creates
 server-side text at second precision, for example `2026-12-10T14:05:09+08:00`.
 T03's mapped submission uses OffsetDateTime and a native PostgreSQL timestamp
-with time zone; the complete ballot workflow is T05 work. The legacy service/CSV
-helpers still use the clock, but their repository-backed operations are unavailable
+with time zone. T05 now saves validated best/worst or roll-call ballots using that
+mapping and server-side timestamps. The legacy service/CSV
+helpers still use the clock, but their legacy repository-backed operations are unavailable
 until their callers are replaced. Legacy export columns/precision and filename
 collision handling remain T12 work.
 
@@ -169,4 +171,5 @@ The image exposes port 8080 and packages frontend assets in the Spring Boot JAR.
 Runtime still needs external configuration/credentials and a reachable database;
 no secrets are copied into the image. The image includes the T03 mappings and
 requires the initialized schema. Account/roster APIs use the new repositories;
-UI and remaining workflows, including T07/T08 formulas, are pending.
+T05 also supplies context/submission APIs; UI and remaining workflows, including
+T07/T08 formulas, are pending.

@@ -3,6 +3,7 @@ package com.isslab.se_form_backend.web.account;
 import com.isslab.se_form_backend.controller.AuthController;
 import com.isslab.se_form_backend.controller.PasswordController;
 import com.isslab.se_form_backend.controller.StudentController;
+import com.isslab.se_form_backend.controller.WeeklyBallotController;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -18,7 +19,7 @@ import java.util.List;
 
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = {AuthController.class, PasswordController.class, StudentController.class})
+@RestControllerAdvice(assignableTypes = {AuthController.class, PasswordController.class, StudentController.class, WeeklyBallotController.class})
 public class AccountExceptionHandler {
     @ExceptionHandler(AccountProblem.class)
     public ResponseEntity<?> problem(AccountProblem ex) {
@@ -44,9 +45,9 @@ public class AccountExceptionHandler {
     public ResponseEntity<?> unexpected(Exception ex) {
         if (ex instanceof org.springframework.web.ErrorResponse error && error.getStatusCode().is4xxClientError()) {
             return ResponseEntity.status(error.getStatusCode())
-                    .body(AccountErrors.body("INVALID_REQUEST", "Unsupported account request.", List.of()));
+                    .body(AccountErrors.body("INVALID_REQUEST", "Unsupported API request.", List.of()));
         }
-        log.error("Account operation failed ({})", ex.getClass().getSimpleName());
-        return ResponseEntity.internalServerError().body(AccountErrors.body("INTERNAL_ERROR", "Account operation failed.", List.of()));
+        log.error("API operation failed ({})", ex.getClass().getSimpleName());
+        return ResponseEntity.internalServerError().body(AccountErrors.body("INTERNAL_ERROR", "API operation failed.", List.of()));
     }
 }

@@ -14,12 +14,12 @@ export default function Comment({
     return (
         <Box>
         <Typography variant="h6" component="div" sx={{ color: 'text.secondary' }}>
-            對本周的課程或報告有什麼心得與回饋嗎？歡迎下方留言讓我們知道
+            對本週的課程或報告有什麼心得與回饋嗎？歡迎下方留言讓我們知道
         </Typography>
             <Box sx={{ '& > :not(style)': { mt: 2, width: '100%' } }}>
                 <TextField
                     id="outlined-basic"
-                    label="comment"
+                    label="留言"
                     variant="outlined"
                     autoComplete="off"
                     sx={{

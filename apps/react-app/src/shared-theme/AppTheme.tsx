@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import type { ThemeOptions } from '@mui/material/styles';
+import { zhTW } from '@mui/material/locale';
 import { inputsCustomizations } from './customizations/inputs';
 import { dataDisplayCustomizations } from './customizations/dataDisplay';
 import { feedbackCustomizations } from './customizations/feedback.tsx';
@@ -40,7 +41,7 @@ export default function AppTheme(props: AppThemeProps) {
                     ...surfacesCustomizations,
                     ...themeComponents,
                 },
-            });
+            }, zhTW);
     }, [disableCustomTheme, themeComponents]);
     if (disableCustomTheme) {
         return <React.Fragment>{children}</React.Fragment>;

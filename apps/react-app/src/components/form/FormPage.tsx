@@ -29,7 +29,7 @@ import ColorModeSelect from "../../shared-theme/ColorModeSelect.tsx";
 import InfoMobile from "./InfoMobile.tsx";
 import {useAuth} from "../../context/AuthContext.tsx";
 
-const steps = ['README', 'Submit Ratings', 'Comments'];
+const steps = ['評分說明', '填寫評分', '留言回饋'];
 
 function getMaxRatings(totalPeople: number) {
     const maxA = totalPeople <= 7 ? 1 : 2;
@@ -181,7 +181,7 @@ export default function FormPage() {
         // 檢查是否所有人都有評分
         const allFilled = presenters.every((p) => scores[p.presenterId]);
         if (!allFilled) {
-            setError('請為每位 presenter 給分。');
+            setError('請為每位報告者評分。');
             return false;
         }
 
@@ -189,13 +189,13 @@ export default function FormPage() {
 
         // 檢查至少一位 A
         if (count.A < 1) {
-            setError('請至少選擇一位 A。');
+            setError('請至少選擇一位評為 A 級。');
             return false;
         }
 
         // 檢查至少一位 C
         if (count.C < 1) {
-            setError('請至少選擇一位 C。');
+            setError('請至少選擇一位評為 C 級。');
             return false;
         }
 
@@ -228,7 +228,7 @@ export default function FormPage() {
         if (!validateScores()) return;
 
         if (comment.length > MAX_COMMENT_LENGTH) {
-            setError(`留言不得超過 ${MAX_COMMENT_LENGTH} 字`);
+            setError(`留言不得超過 ${MAX_COMMENT_LENGTH} 字元`);
             return;
         }
 
@@ -449,7 +449,7 @@ export default function FormPage() {
                                 <Typography variant="h1">🎉</Typography>
                                 <Typography variant="h5">感謝你的參與</Typography>
                                 <Typography variant="body1" sx={{color: 'text.secondary'}}>
-                                    本周表單已成功送出，同學可以下課啦！
+                                    本週表單已成功送出，同學可以下課啦！
                                 </Typography>
                             </Stack>
                         ) : (
@@ -479,7 +479,7 @@ export default function FormPage() {
                                             variant="text"
                                             sx={{display: {xs: 'none', sm: 'flex'}}}
                                         >
-                                            Previous
+                                            上一步
                                         </Button>
                                     )}
                                     {activeStep !== 0 && (
@@ -490,7 +490,7 @@ export default function FormPage() {
                                             fullWidth
                                             sx={{display: {xs: 'flex', sm: 'none'}}}
                                         >
-                                            Previous
+                                            上一步
                                         </Button>
                                     )}
                                     <Box sx={{
@@ -504,6 +504,7 @@ export default function FormPage() {
                                         {(Object.keys(scores).length > 0 && activeStep === 1) && (
                                             <Tooltip title="清除所有評分資料">
                                                 <IconButton
+                                                    aria-label="清除所有評分資料"
                                                     onClick={clearAllData}
                                                     sx={{
                                                         bgcolor: 'background.paper',
@@ -521,7 +522,7 @@ export default function FormPage() {
                                             disabled={!week}
                                             sx={{width: {xs: '100%', sm: 'fit-content'}}}
                                         >
-                                            {activeStep === steps.length - 1 ? 'Submit' : 'Next'}
+                                            {activeStep === steps.length - 1 ? '送出' : '下一步'}
                                         </Button>
                                     </Box>
                                 </Box>

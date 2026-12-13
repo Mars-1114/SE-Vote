@@ -1,15 +1,11 @@
 package com.isslab.se_form_backend.controller;
 
-import com.isslab.se_form_backend.helper.ResponseStatus;
 import com.isslab.se_form_backend.model.AbsentStudentsResponse;
-import com.isslab.se_form_backend.model.FormSubmission;
 import com.isslab.se_form_backend.model.Student;
 import com.isslab.se_form_backend.service.impl.FormProcessingService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
@@ -38,17 +34,4 @@ public class FormProcessingController {
         return ResponseEntity.ok(new AbsentStudentsResponse(msg, absentStudents));
     }
 
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    @PostMapping("/")
-    public ResponseEntity<?> submit(@RequestBody FormSubmission formSubmission,
-                                    //此 authentication 是由 JwtAuthFilter 處理後的資訊
-                                    Authentication authentication) {
-        String username = authentication.getName();
-        log.info("username: {}", username);
-        formSubmission.setSubmitterId(username);
-
-        formProcessingService.process(formSubmission);
-
-        return ResponseEntity.ok(ResponseStatus.statusOk());
-    }
 }

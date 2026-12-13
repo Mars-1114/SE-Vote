@@ -23,15 +23,6 @@ public class PresenterController {
         this.presenterService = presenterService;
     }
 
-    @GetMapping("/")
-    @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<List<Presenter>> getPresenters() {
-        String week = presenterService.getCurrentWeek();
-        List<Presenter> presenters = presenterService.getPresentersByWeek(week);
-
-        return ResponseEntity.ok(presenters);
-    }
-
     @GetMapping("/{week}")
     public ResponseEntity<List<Presenter>> getPresentersByWeek(@PathVariable("week") String week) {
         List<Presenter> presenters = presenterService.getPresentersByWeek(week);

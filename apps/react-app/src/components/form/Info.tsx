@@ -27,7 +27,7 @@ export default function Info({count, maxRatings, week}: InfoProps) {
         <React.Fragment>
             {/*<SidePageWrapper>*/}
             <Typography variant="h2" sx={{ color: 'text.primary', my: 3 }}>
-                Week {week} 報告評分
+                第 {week} 週報告評分
             </Typography>
             <Typography variant="h3" sx={{ color: 'text.secondary' }}>
                 目前評分總計

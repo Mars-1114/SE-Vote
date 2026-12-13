@@ -94,6 +94,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/test").permitAll()          // 測試 API（可選）
                         .requestMatchers("/api/info/email/ta").permitAll()          // 取得助教信箱
                         .requestMatchers("/api/info/week/current").permitAll()      // 取得目前週次
+                        .requestMatchers("/api/info/semester").permitAll()          // 登入頁顯示設定的學期年份
 
                         // 其他 API 需要認證
                         .requestMatchers("/api/**").authenticated()

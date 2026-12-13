@@ -23,6 +23,7 @@ export default function InfoMobile({ count, maxRatings, week }: InfoProps) {
     const DrawerList = (
         <Box sx={{ width: 'auto', px: 3, pb: 3, pt: 8 }} role="presentation">
             <IconButton
+                aria-label="關閉評分摘要"
                 onClick={toggleDrawer(false)}
                 sx={{ position: 'absolute', right: 8, top: 8 }}
             >
@@ -39,7 +40,7 @@ export default function InfoMobile({ count, maxRatings, week }: InfoProps) {
                 endIcon={<ExpandMoreRoundedIcon />}
                 onClick={toggleDrawer(true)}
             >
-                View details
+                查看詳細資訊
             </Button>
             <Drawer
                 open={open}

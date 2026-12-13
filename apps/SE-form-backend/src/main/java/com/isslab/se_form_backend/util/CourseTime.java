@@ -28,7 +28,11 @@ public final class CourseTime {
     }
 
     public String submissionTimestamp() {
-        return OffsetDateTime.now(clock).format(SUBMISSION);
+        return submissionDateTime().format(SUBMISSION);
+    }
+
+    public OffsetDateTime submissionDateTime() {
+        return OffsetDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
     }
 
     public String exportTimestamp() {

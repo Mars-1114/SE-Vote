@@ -1,8 +1,8 @@
 # Account and roster APIs (T04)
 
 These endpoints use the new Student and Reviewer repositories. Initialize the
-[fresh schema](database-schema.md) before starting the backend. The voting UI,
-attendance, grading and exports remain later increments; the old account UI is
+[fresh schema](database-schema.md) before starting the backend. The [weekly context and submission APIs](weekly-ballots.md) are available in T05.
+The voting UI, attendance, grading and exports remain later increments; the old account UI is
 not yet adapted to this API. This guide supplements the old TA manual until T14.
 
 ## Authentication and permissions
@@ -16,7 +16,7 @@ Authorization header as Bearer <JWT> for authenticated requests. The configured
 administrator uses the same login route and does not require a Student record.
 Only daytime students (classType=true) with a Reviewer record can log in as users.
 Disqualified reviewers can still log in, read their account and change passwords.
-Qualification enforcement on voting submissions belongs to T05.
+T05 rechecks current qualification on every ballot submission.
 
 GET /api/auth/me returns username, roles, studentId, name, classType and
 isQualified. Reviewer roles contain USER; admin roles contain ADMIN and USER.

@@ -124,7 +124,7 @@ export default function ResetPassword() {
                                 variant="h4"
                                 sx={{ width: '100%', fontSize: 'clamp(2rem, 10vw, 2.15rem)' }}
                             >
-                                Reset password
+                                重設密碼
                             </Typography>
                             <Box
                                 component="form"
@@ -135,14 +135,14 @@ export default function ResetPassword() {
                                 <Stack spacing={2}>
                                     {/* 新密碼欄位 */}
                                     <FormControl required fullWidth variant="outlined">
-                                        <FormLabel htmlFor="newPassword">New password</FormLabel>
+                                        <FormLabel htmlFor="newPassword">新密碼</FormLabel>
                                         <OutlinedInput
                                             id="newPassword"
                                             type={showPassword ? 'text' : 'password'}
                                             endAdornment={
                                                 <InputAdornment position="end">
                                                     <IconButton
-                                                        aria-label={showPassword ? 'hide the password' : 'display the password'}
+                                                        aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
                                                         onClick={handleClickShowPassword}
                                                         onMouseDown={handleMouseDownPassword}
                                                         onMouseUp={handleMouseUpPassword}
@@ -152,20 +152,20 @@ export default function ResetPassword() {
                                                     </IconButton>
                                                 </InputAdornment>
                                             }
-                                            label="New password"
+                                            label="新密碼"
                                         />
                                     </FormControl>
 
                                     {/* 確認密碼欄位 */}
                                     <FormControl required fullWidth variant="outlined" error={!!matchError}>
-                                        <FormLabel htmlFor="newPasswordCheck">Enter password again</FormLabel>
+                                        <FormLabel htmlFor="newPasswordCheck">再次輸入新密碼</FormLabel>
                                         <OutlinedInput
                                             id="newPasswordCheck"
                                             type={showPassword ? 'text' : 'password'}
                                             endAdornment={
                                                 <InputAdornment position="end">
                                                     <IconButton
-                                                        aria-label={showPassword ? 'hide the password' : 'display the password'}
+                                                        aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
                                                         onClick={handleClickShowPassword}
                                                         onMouseDown={handleMouseDownPassword}
                                                         onMouseUp={handleMouseUpPassword}
@@ -175,7 +175,7 @@ export default function ResetPassword() {
                                                     </IconButton>
                                                 </InputAdornment>
                                             }
-                                            label="Enter password again"
+                                            label="再次輸入新密碼"
                                         />
                                         {!!matchError && <FormHelperText>{matchError}</FormHelperText>}
                                     </FormControl>
@@ -188,7 +188,7 @@ export default function ResetPassword() {
                                     endIcon={<SendIcon />}
                                     sx={{ mt: '0.5rem'}}
                                 >
-                                    Submit
+                                    送出
                                 </Button>
                             </Box>
                         </CardWrapper>
