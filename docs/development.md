@@ -2,9 +2,9 @@
 
 T02 established validated settings, a fixed UTC+8 clock and checked builds.
 T03 now provides the [fresh persistence model](database-schema.md). Read that
-guide before starting a database: the model has changed, but T04 and later caller
-workflows are not implemented yet, so legacy application operations are temporarily
-unavailable. Best/worst UI and new grading formulas remain later tasks.
+guide before starting a database. T04 now implements the [account and roster APIs](accounts.md).
+The frontend account callers and remaining schedule/attendance/submission/grading/export
+workflows still await their tasks. Best/worst UI and new grading formulas remain later tasks.
 
 ## Toolchain
 
@@ -168,5 +168,5 @@ docker build -t se-vote:t02 .
 The image exposes port 8080 and packages frontend assets in the Spring Boot JAR.
 Runtime still needs external configuration/credentials and a reachable database;
 no secrets are copied into the image. The image includes the T03 mappings and
-requires the initialized schema. Credential/import/UI workflows and the new
-T07/T08 formulas are not implemented in this intermediate revision.
+requires the initialized schema. Account/roster APIs use the new repositories;
+UI and remaining workflows, including T07/T08 formulas, are pending.

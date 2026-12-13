@@ -1,154 +1,132 @@
 package com.isslab.se_form_backend.service.impl;
 
 import com.isslab.se_form_backend.constant.MyConstant;
-import com.isslab.se_form_backend.entity.StudentEntity;
 import com.isslab.se_form_backend.helper.CsvReader;
-import com.isslab.se_form_backend.helper.exception.UserNotFoundException;
 import com.isslab.se_form_backend.model.ClassType;
 import com.isslab.se_form_backend.model.Student;
 import com.isslab.se_form_backend.model.StudentUpdate;
-import com.isslab.se_form_backend.repository.StudentRepository;
+import com.isslab.se_form_backend.persistence.entity.StudentEntity;
+import com.isslab.se_form_backend.persistence.entity.ReviewerEntity;
+import com.isslab.se_form_backend.persistence.repository.StudentRepository;
+import com.isslab.se_form_backend.persistence.repository.ReviewerRepository;
+import com.isslab.se_form_backend.repository.LegacyPersistenceUnavailableException;
 import com.isslab.se_form_backend.service.AbstractStudentService;
+import com.isslab.se_form_backend.web.account.*;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class StudentService extends AbstractStudentService {
     private final PasswordEncoder passwordEncoder;
-    private final StudentRepository studentRepository;
+    private final StudentRepository students;
+    private final ReviewerRepository reviewers;
     private final CsvReader csvReader;
 
-    public StudentService(PasswordEncoder passwordEncoder, StudentRepository studentRepository, CsvReader csvReader) {
+    public StudentService(PasswordEncoder passwordEncoder, StudentRepository students, ReviewerRepository reviewers, CsvReader csvReader) {
         this.passwordEncoder = passwordEncoder;
-        this.studentRepository = studentRepository;
+        this.students = students;
+        this.reviewers = reviewers;
         this.csvReader = csvReader;
     }
 
-    @Override
-    public Set<String> getAllStudentIds() {
-        return studentRepository.getAllStudentIds();
+    @Transactional
+    public StudentProfile create(StudentProfile input) {
+        AccountInputs.validate(input);
+        insert(input, null);
+        return input;
     }
 
-    @Override
-    public boolean isReviewer(String studentId) {
-        StudentEntity student = getStudentEntityById(studentId);
-        return student.getClassType() == ClassType.DAY;
-    }
+    public record ImportResult(int studentsCreated, int reviewersCreated) { }
 
-    @Override
-    public boolean isPresenter(String studentId) {
-        StudentEntity student = getStudentEntityById(studentId);
-        return student.getClassType() == ClassType.ON_SERVICE;
-    }
-
-    @Override
-    public Student getStudentById(String studentId) {
-        StudentEntity entity = getStudentEntityById(studentId);
-
-        return Student.builder()
-                .classType(entity.getClassType())
-                .studentId(entity.getStudentId())
-                .email(entity.getEmail())
-                .name(entity.getName())
-                .classSkipped(entity.getClassSkipped())
-                .build();
-    }
-
-    private StudentEntity getStudentEntityById(String studentId) {
-        return studentRepository.getStudentByStudentId(studentId)
-                .orElseThrow(UserNotFoundException::new);
-    }
-
-    @Override
-    public void createSingleStudent(Student studentInfo) {
-        String studentId = studentInfo.getStudentId();
-        String name = studentInfo.getName();
-        String email = studentInfo.getEmail();
-        ClassType classType = studentInfo.getClassType();
-        String encodePassword = passwordEncoder.encode(MyConstant.DEFAULT_PASSWORD);
-
-        StudentEntity studentEntity = new StudentEntity(studentId, name, email, classType, encodePassword, 0);
-        studentRepository.save(studentEntity);
-    }
-
-    @Override
-    public void createMultiStudents(MultipartFile file) {
-        List<StudentEntity> studentList = csvReader.loadStudentsFromCsv(file);
-        studentRepository.saveAll(studentList);
-    }
-
-    @Override
-    public void updateStudentById(StudentUpdate studentInfo) {
-        String studentId = studentInfo.getStudentId();
-        StudentEntity student = studentRepository.getStudentByStudentId(studentId)
-                .orElseThrow(UserNotFoundException::new);
-
-        student.setName(studentInfo.getName());
-        student.setEmail(studentInfo.getEmail());
-
-        studentRepository.save(student);
-    }
-
-
-    @Override
-    public void deleteStudentById(String studentId) {
-        studentRepository.deleteByStudentId(studentId);
-    }
-
-    @Override
-    public String getNameByStudentId(String studentId) {
-        return studentRepository.getNameByStudentId(studentId);
-    }
-
-    @Override
-    public Set<Student> checkEligibility() {
-        Set<String> studentIds = studentRepository.getAllStudentIds();
-        Set<String> ineligibleUsers = new HashSet<>();
-        Set<Student> ineligibleStudents = new HashSet<>();
-
-        for(String studentId :studentIds) {
-            boolean eligibility = checkEligibilityByStudentId(studentId);
-            if(!eligibility) {
-                ineligibleUsers.add(studentId);
-            }
+    @Transactional
+    public ImportResult importRoster(MultipartFile file) {
+        var rows = csvReader.loadStudentsFromCsv(file);
+        // Preflight the whole file; the insert-only query also protects against races.
+        for (var row : rows) {
+            if (students.existsById(row.student().studentId())) throw duplicate(row.row());
         }
-
-        for(String ineligibleUser : ineligibleUsers) {
-            StudentEntity removedStudent = studentRepository.getStudentByStudentId(ineligibleUser)
-                    .orElseThrow(UserNotFoundException::new);
-
-            Student ineligibleStudent = Student.builder()
-                    .studentId(ineligibleUser)
-                    .name(removedStudent.getName())
-                    .email(removedStudent.getEmail())
-                    .classType(removedStudent.getClassType())
-                    .classSkipped(removedStudent.getClassSkipped())
-                    .build();
-
-            if(removedStudent.getClassType() == ClassType.DAY) {
-                studentRepository.deleteByStudentId(ineligibleUser);
-                ineligibleStudents.add(ineligibleStudent);
-            }
+        int reviewerCount = 0;
+        for (var row : rows) {
+            insert(row.student(), row.row());
+            if (row.student().classType()) reviewerCount++;
         }
+        return new ImportResult(rows.size(), reviewerCount);
+    }
 
-        return ineligibleStudents;
+    private void insert(StudentProfile input, Long row) {
+        if (students.insertIfAbsent(input.studentId(), input.name(), input.classType(), input.email()) != 1) throw duplicate(row);
+        if (input.classType()) {
+            reviewers.saveAndFlush(ReviewerEntity.builder().reviewerId(input.studentId()).isQualified(true)
+                    .passwordHashed(passwordEncoder.encode(MyConstant.DEFAULT_PASSWORD)).build());
+        }
+    }
+
+    private AccountProblem duplicate(Long row) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("field", "studentId"); detail.put("reason", "student already exists");
+        if (row != null) detail.put("row", row);
+        return new AccountProblem(HttpStatus.CONFLICT, "DUPLICATE_STUDENT", "Student already exists.", List.of(detail));
+    }
+
+    @Transactional(readOnly = true)
+    public StudentProfile profile(String id) { return profile(entity(id)); }
+
+    @Transactional(readOnly = true)
+    public List<StudentProfile> profiles() {
+        return students.findAll(Sort.by("studentId")).stream().map(StudentService::profile).toList();
+    }
+
+    @Transactional
+    public StudentProfile patch(String id, Map<String, String> updates) {
+        StudentEntity student = entity(id);
+        if (updates.containsKey("name")) student.setName(AccountInputs.bounded(updates.get("name"), "name"));
+        if (updates.containsKey("email")) student.setEmail(AccountInputs.bounded(updates.get("email"), "email"));
+        students.saveAndFlush(student);
+        return profile(student);
     }
 
     @Override
-    public void setClassSkipped(String studentId) {
-        StudentEntity student = studentRepository.getStudentByStudentId(studentId)
-                .orElseThrow(UserNotFoundException::new);
-
-        int count = student.getClassSkipped();
-        student.setClassSkipped(count + 1);
-        studentRepository.save(student);
+    @Transactional
+    public void deleteStudentById(String id) {
+        StudentEntity student = entity(id);
+        try {
+            reviewers.findById(id).ifPresent(reviewers::delete);
+            reviewers.flush();
+            students.delete(student);
+            students.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new AccountProblem(HttpStatus.CONFLICT, "STUDENT_IN_USE", "Student is referenced by course records.");
+        }
     }
 
-    private boolean checkEligibilityByStudentId(String studentId) {
-        StudentEntity studentEntity = getStudentEntityById(studentId);
-        return studentEntity.getClassSkipped() <= 1;
+    private StudentEntity entity(String id) {
+        AccountInputs.bounded(id, "studentId");
+        return students.findById(id).orElseThrow(AccountProblem::notFound);
     }
+
+    private static StudentProfile profile(StudentEntity student) {
+        return new StudentProfile(student.getStudentId(), student.getName(), student.getClassType(), student.getEmail());
+    }
+
+    // Read adapters for callers scheduled for later tasks; never reconstruct a counter or credential.
+    @Override public Set<String> getAllStudentIds() { return students.findAll().stream().map(StudentEntity::getStudentId).collect(Collectors.toSet()); }
+    @Override public boolean isReviewer(String id) { return entity(id).getClassType(); }
+    @Override public boolean isPresenter(String id) { return !entity(id).getClassType(); }
+    @Override public String getNameByStudentId(String id) { return entity(id).getName(); }
+    @Override public Student getStudentById(String id) {
+        var student = entity(id);
+        return Student.builder().studentId(id).name(student.getName()).email(student.getEmail())
+                .classType(student.getClassType() ? ClassType.DAY : ClassType.ON_SERVICE).build();
+    }
+    // Old write signatures/attendance operations stay unavailable until their caller tasks.
+    @Override public void createSingleStudent(Student input) { throw new LegacyPersistenceUnavailableException(); }
+    @Override public void createMultiStudents(MultipartFile file) { throw new LegacyPersistenceUnavailableException(); }
+    @Override public void updateStudentById(StudentUpdate input) { throw new LegacyPersistenceUnavailableException(); }
+    @Override public Set<Student> checkEligibility() { throw new LegacyPersistenceUnavailableException(); }
+    @Override public void setClassSkipped(String id) { throw new LegacyPersistenceUnavailableException(); }
 }

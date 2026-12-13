@@ -1,70 +1,58 @@
 package com.isslab.se_form_backend.controller;
 
-import com.isslab.se_form_backend.helper.ResponseStatus;
-import com.isslab.se_form_backend.model.Student;
-import com.isslab.se_form_backend.model.StudentRemovalResponse;
-import com.isslab.se_form_backend.model.StudentUpdate;
-import com.isslab.se_form_backend.service.AbstractStudentService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.isslab.se_form_backend.service.impl.StudentService;
+import com.isslab.se_form_backend.web.account.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 @RestController
-@RequestMapping("/api/student")
+@RequestMapping("/api/students")
 @PreAuthorize("hasRole('ADMIN')")
 public class StudentController {
+    private final StudentService students;
 
-    private final AbstractStudentService studentService;
-
-    public StudentController(AbstractStudentService studentService) {
-        this.studentService = studentService;
+    public StudentController(StudentService students) {
+        this.students = students;
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<Student> getStudentById(@PathVariable String id){
-        Student student = studentService.getStudentById(id);
-        return ResponseEntity.ok(student);
+    @GetMapping
+    public Map<String, Object> list() {
+        return Map.of("items", students.profiles());
     }
 
-    @GetMapping("/eligibility")
-    public ResponseEntity<?> checkEligibility(){
-        Set<Student> students = studentService.checkEligibility();
-        String msg = "有學生達兩次未參加評分，已被移除";
-
-        if(students.isEmpty()){
-            msg = "無學生超過翹課次數上限";
-        }
-
-        return ResponseEntity.ok(new StudentRemovalResponse(msg, students));
+    @GetMapping("/{studentId}")
+    public StudentProfile get(@PathVariable String studentId) {
+        return students.profile(studentId);
     }
 
-    @PostMapping("/")
-    public ResponseEntity<?> createSingleStudent(@RequestBody Student studentInfo){
-        studentService.createSingleStudent(studentInfo);
-        return ResponseEntity.ok(ResponseStatus.statusOk());
+    @PostMapping
+    public ResponseEntity<StudentProfile> create(@RequestBody JsonNode body) {
+        return ResponseEntity.status(201).body(students.create(AccountInputs.profile(body)));
     }
 
-    @PostMapping("/batch")
-    public ResponseEntity<?> createMultiStudents(@RequestParam("file") MultipartFile file){
-        studentService.createMultiStudents(file);
-        return ResponseEntity.ok(ResponseStatus.statusOk());
+    @PostMapping("/import")
+    public ResponseEntity<StudentService.ImportResult> importRoster(@RequestParam("file") MultipartFile file) {
+        return ResponseEntity.status(201).body(students.importRoster(file));
     }
 
-    @PutMapping("/")
-    public ResponseEntity<?> updateStudentById(@RequestBody StudentUpdate studentInfo){
-        studentService.updateStudentById(studentInfo);
-        return ResponseEntity.ok(ResponseStatus.statusOk());
+    @PatchMapping("/{studentId}")
+    public StudentProfile patch(@PathVariable String studentId, @RequestBody JsonNode body) {
+        AccountInputs.object(body, "name", "email");
+        Map<String, String> updates = new HashMap<>();
+        body.fieldNames().forEachRemaining(field -> updates.put(field,
+                AccountInputs.bounded(AccountInputs.string(body, field), field)));
+        return students.patch(studentId, updates);
     }
 
-    @DeleteMapping("/")
-    public ResponseEntity<?> deleteStudentById(@RequestBody Map<String, String> body){
-        String studentId = body.get("studentId");
-        studentService.deleteStudentById(studentId);
-
-        return ResponseEntity.ok(ResponseStatus.statusOk());
+    @DeleteMapping("/{studentId}")
+    public ResponseEntity<Void> delete(@PathVariable String studentId) {
+        students.deleteStudentById(studentId);
+        return ResponseEntity.noContent().build();
     }
 }

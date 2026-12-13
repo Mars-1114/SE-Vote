@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T03 implementation complete. T04 and later implementation tasks have not started.
+Status: T01 planning and T02–T04 implementation complete. T05 and later implementation tasks have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -546,7 +546,7 @@ The undated full-suite, packaging, Docker and startup results above are the orig
 
 ### T03 — Implement the seven-table fresh schema and repository identities
 
-- **Status:** Complete on 2026-12-11. T04 has not started; StudentService, CsvReader, PasswordService and authentication workflow code were not rewritten.
+- **Status:** Complete on 2026-12-11. At the T03 checkpoint, T04 had not started and StudentService, CsvReader, PasswordService and authentication workflow code had not been rewritten; subsequent T04 work is recorded below.
 - **Scope:** Map Student, Presenter, Reviewer, PresenterGrade, ReviewerGrade, FormSubmission, and Absence exactly to the model. Add composite keys for presenter/week, reviewer/week and student/week; correct String student repository IDs. Use integer weeks, nullable Double grades/support, compact best/worst choices, and timestamp mapping with the agreed UTC+8 contract. Add documented FKs and ballot integrity constraints. Adapt DTO callers and bean wiring enough to compile; remove Student password/counter dependencies as their callers move in T04/T06. Establish a repeatable fresh-schema creation procedure.
 - **Dependencies:** T01, T02.
 - **Acceptance criteria:** Fresh PostgreSQL schema matches specified keys/FKs; repeated IDs in different weeks are allowed, duplicates within a key are not. NULL grades round-trip without becoming 0. Required role data is separated from Student. No L column or data migration/backfill is added. Old physical tables are not assumed to be transformed by `ddl-auto: update`; any reset procedure targets only the explicitly selected empty development database.
@@ -575,10 +575,29 @@ PostgreSQL verification used only a newly created disposable PostgreSQL 14 conta
 
 ### T04 — Adapt roster initialization, reviewer credentials, and account APIs
 
+- **Status:** Complete on 2026-12-11. T05 has not started.
 - **Scope:** Update StudentService, CsvReader, authentication user lookup, PasswordService, DTOs and wiring. Import/create Reviewer rows only for daytime students, initialize qualification true and a hash of `000000`; read/change/reset reviewer hashes there. Preserve configured admin login and in-service exclusion from reviewer login. Adapt `/auth/me` so admin API use does not require a fictitious Student. Remove raw-password logging in the touched password flow.
 - **Dependencies:** T03.
 - **Acceptance criteria:** Imported students map to the documented classType; reviewer creation/password hashing is consistent between single and CSV import. Password change/reset preserves eligibility and profile data. Import/response contracts do not expose hashes. Existing tokens do not bypass qualification checks at voting submission (T05).
 - **Verification:** Import tests for both roles, UTF-8 names, malformed CSV and duplicate handling per the agreed contract; authentication integration checks for reviewer/admin/in-service, password change and default reset. Confirm admin operations work without an admin Student row.
+
+#### T04 implementation and verification
+
+- Student creation and atomic CSV import now use the canonical Student/Reviewer repositories. Only daytime students receive a qualified Reviewer and a salted BCrypt hash of 000000. Student insertion uses PostgreSQL ON CONFLICT DO NOTHING so duplicate requests, including concurrent insert races, cannot merge over existing profiles or credentials.
+- Implemented the section 3 account contract: admin-only /api/students create/import/list/read/name-email patch/reference-checked delete, reviewer password change, admin password reset, role-aware /api/auth/me, and configured admin/reviewer login. Admin identity uses the configured username and requires no Student row. In-service users cannot log in; disqualified reviewers retain account access. Password operations preserve qualification and profiles.
+- JSON validation rejects coerced numeric IDs/string booleans, null/blank required values and unknown/read-only fields. CSV uses Commons CSV with strict UTF-8, optional BOM, exact headers, quoted/multiline values, logical record-number details and atomic duplicate/failure handling. No hash/credential fields are returned. Raw-password and JWT-secret logging were removed from the touched flows; account failures use sanitized error envelopes.
+- Removed singular /api/student handlers, including destructive eligibility. Routing errors remain 404/405. Student deletion checks real FK restrictions, rolls back any dependent Reviewer deletion on failure and never cascades course records. Legacy read adapters remain for later callers; old attendance/write adapters still fail fast.
+- Added docs/accounts.md and updated README/development/schema intermediate-version notes. The complete revised TA manual remains T14. No frontend, voting/context, attendance, formula or export workflow was implemented. Qualification checks on ballot submission remain a required T05 acceptance item, not a completed T04 check.
+
+| Verification | Result |
+| --- | --- |
+| Maven postgres-tests verify, final fresh disposable PostgreSQL 14 database | PASS: 39 unit cases plus 51 integration cases (17 account API + 34 schema), zero failures/errors/skips; backend packaging passed |
+| Atomic import failures | PASS: malformed late CSV record, within-file/existing duplicate, and injected database failure after the first inserted reviewer all leave no partial rows |
+| Account/credential integration | PASS: both class types, salted defaults, UTF-8/quoted CSV, strict payloads, admin without Student/custom username, disqualified login, authorization, old-password failure/change/reset, profile/qualification preservation |
+| Roster deletion and removed routes | PASS: safe deletion, Student/Reviewer FK restrictions with rollback, no mutating singular routes |
+| Private configuration and scope | SHA-256 comparison unchanged; no private YAML edits, no T05 implementation |
+
+The integration profile uses explicit synthetic credentials, the public classpath example and separate disposable public/t04_accounts schemas. It never loads the private application.yaml or connects to the user's database. Each run requires a fresh target database. Disposable T04 containers/anonymous volumes were removed after verification. No frontend checks were repeated because T04 changes no frontend files.
 
 ### T05 — Provide weekly context and validated best/worst submission
 
@@ -677,6 +696,6 @@ PostgreSQL verification used only a newly created disposable PostgreSQL 14 conta
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T03 implementation are complete. T03's persistence model, temporary legacy boundary, fresh-schema procedure and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T04–T15 are pending; T04 has explicitly not been started.
+T01 planning and T02–T04 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T05–T15 are pending; T05 has explicitly not been started.
 
-Next task, only when authorized: T04 reviewer initialization/credentials and roster import on the new repositories. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T05 weekly context and validated best/worst submission. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

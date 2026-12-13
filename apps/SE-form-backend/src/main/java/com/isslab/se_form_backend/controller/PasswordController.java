@@ -1,56 +1,42 @@
 package com.isslab.se_form_backend.controller;
 
-import com.isslab.se_form_backend.model.ChangePasswordRequest;
-import com.isslab.se_form_backend.model.ForgetPasswordRequest;
-import com.isslab.se_form_backend.model.ForgetPasswordResponse;
-import com.isslab.se_form_backend.model.ResetPasswordRequest;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.isslab.se_form_backend.persistence.repository.ReviewerRepository;
 import com.isslab.se_form_backend.service.impl.PasswordService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import com.isslab.se_form_backend.web.account.*;
+import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/password")
 public class PasswordController {
+    private final PasswordService passwords;
+    private final ReviewerRepository reviewers;
 
-    private final PasswordService passwordService;
-
-    public PasswordController(PasswordService passwordService) {
-        this.passwordService = passwordService;
+    public PasswordController(PasswordService passwords, ReviewerRepository reviewers) {
+        this.passwords = passwords;
+        this.reviewers = reviewers;
     }
 
     @PostMapping("/change")
-    @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<?> changePassword(
-            @RequestBody ChangePasswordRequest req,
-            Authentication authentication
-    ) {
-        String username = authentication.getName();
-        log.info("username: {}", username);
-        String oldPassword = req.getOldPassword();
-        log.info("old password: " + oldPassword);
-        String newPassword = req.getNewPassword();
-        boolean valid = passwordService.checkPassword(username, oldPassword);
-
-        if(valid) {
-            passwordService.changePassword(username, newPassword);
-            return new ResponseEntity<>(HttpStatus.OK);
+    @PreAuthorize("hasRole('USER') and !hasRole('ADMIN')")
+    public ResponseEntity<Void> change(@RequestBody JsonNode body, Authentication auth) {
+        AccountInputs.object(body, "oldPassword", "newPassword");
+        if (!reviewers.existsById(auth.getName())) {
+            throw new AccountProblem(HttpStatus.FORBIDDEN, "FORBIDDEN", "Reviewer account required.");
         }
-
-        return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        passwords.changePassword(auth.getName(), AccountInputs.string(body, "oldPassword"),
+                AccountInputs.string(body, "newPassword"));
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/reset")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> resetPassword(
-            @RequestBody ResetPasswordRequest req
-    ) {
-        passwordService.resetPassword(req.getStudentId());
-
-        return new ResponseEntity<>(HttpStatus.OK);
+    public ResponseEntity<Void> reset(@RequestBody JsonNode body) {
+        AccountInputs.object(body, "studentId");
+        passwords.resetPassword(AccountInputs.bounded(AccountInputs.string(body, "studentId"), "studentId"));
+        return ResponseEntity.noContent().build();
     }
 }

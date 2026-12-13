@@ -1,90 +1,79 @@
 package com.isslab.se_form_backend.controller;
 
-import com.isslab.se_form_backend.entity.StudentEntity;
-import com.isslab.se_form_backend.model.ClassType;
-import com.isslab.se_form_backend.model.Student;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.isslab.se_form_backend.persistence.repository.*;
 import com.isslab.se_form_backend.security.JwtUtil;
 import com.isslab.se_form_backend.security.property.AdminAuthProperties;
-import com.isslab.se_form_backend.service.AbstractStudentService;
-import com.isslab.se_form_backend.service.impl.StudentService;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import com.isslab.se_form_backend.web.account.*;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.authentication.*;
+import org.springframework.security.core.*;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
-    private final AuthenticationManager authenticationManager;
-    private final JwtUtil jwtUtil;
-    private final AdminAuthProperties adminAuthProperties;
-    private final AbstractStudentService studentService;
+    private final AuthenticationManager manager;
+    private final JwtUtil jwt;
+    private final AdminAuthProperties admin;
+    private final StudentRepository students;
+    private final ReviewerRepository reviewers;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtUtil jwtUtil, AdminAuthProperties adminAuthProperties, AbstractStudentService studentService) {
-        this.authenticationManager = authenticationManager;
-        this.jwtUtil = jwtUtil;
-        this.adminAuthProperties = adminAuthProperties;
-        this.studentService = studentService;
+    public AuthController(AuthenticationManager manager, JwtUtil jwt, AdminAuthProperties admin,
+                          StudentRepository students, ReviewerRepository reviewers) {
+        this.manager = manager;
+        this.jwt = jwt;
+        this.admin = admin;
+        this.students = students;
+        this.reviewers = reviewers;
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest req) {
-        if (adminAuthProperties.getUsername().equals(req.getUsername()) &&
-                adminAuthProperties.getPassword().equals(req.getPassword())) {
-
-            String token = jwtUtil.generateAdminToken();
-            return ResponseEntity.ok(Collections.singletonMap("token", token));
-        }
-
-        try {
-            Authentication auth = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(req.getUsername(), req.getPassword())
-            );
-
-            if (Boolean.TRUE.equals(auth.isAuthenticated())) {
-                log.info("user: {} 驗證通過", req.getUsername());
-                String token = jwtUtil.generateToken(req.getUsername());
-                return ResponseEntity.ok(Collections.singletonMap("token", token));
+    public Map<String, String> login(@RequestBody JsonNode body) {
+        AccountInputs.object(body, "username", "password");
+        String username = AccountInputs.string(body, "username");
+        String password = AccountInputs.string(body, "password");
+        // The configured administrator has no dependency on a student record.
+        if (Objects.equals(admin.getUsername(), username)) {
+            if (Objects.equals(admin.getPassword(), password)) {
+                return Map.of("token", jwt.generateAdminToken(username));
             }
-        } catch (Exception e) {
-            log.warn("使用者驗證失敗: {}", e.getMessage());
+            throw unauthenticated();
         }
-
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        try {
+            manager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
+            return Map.of("token", jwt.generateToken(username));
+        } catch (AuthenticationException ex) {
+            throw unauthenticated();
+        }
     }
 
-
-    @Getter
-    @Setter
-    public static class LoginRequest {
-        private String username;
-        private String password;
-        // getters & setters
-    }
-
-    @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser(Authentication authentication) {
-        String username = authentication.getName(); // username = student id
-        Student student = studentService.getStudentById(username);
-        String name = student.getName();
-        String classType = (student.getClassType()).toString();
-
-        return ResponseEntity.ok(
-                new MeResponse(username, name, classType)
-        );
+    public MeResponse me(Authentication auth) {
+        var roles = auth.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                .map(role -> role.startsWith("ROLE_") ? role.substring(5) : role).sorted().toList();
+        if (roles.contains("ADMIN")) {
+            return new MeResponse(auth.getName(), roles, null, null, null, null);
+        }
+        var student = students.findById(auth.getName()).orElseThrow(this::forbidden);
+        var reviewer = reviewers.findById(auth.getName()).orElseThrow(this::forbidden);
+        if (!roles.contains("USER") || !student.getClassType()) throw forbidden();
+        return new MeResponse(auth.getName(), roles, student.getStudentId(), student.getName(),
+                student.getClassType(), reviewer.getIsQualified());
     }
 
-    public record MeResponse(String username, String name, String classType) {}
+    private AccountProblem unauthenticated() {
+        return new AccountProblem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Invalid credentials.");
+    }
+
+    private AccountProblem forbidden() {
+        return new AccountProblem(HttpStatus.FORBIDDEN, "FORBIDDEN", "Reviewer account required.");
+    }
+
+    public record MeResponse(String username, List<String> roles, String studentId, String name,
+                             Boolean classType, Boolean isQualified) { }
 }

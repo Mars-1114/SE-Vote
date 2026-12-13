@@ -1,44 +1,36 @@
 package com.isslab.se_form_backend.service.impl;
 
-import com.isslab.se_form_backend.entity.StudentEntity;
-import com.isslab.se_form_backend.helper.exception.UserNotFoundException;
-import com.isslab.se_form_backend.repository.StudentRepository;
+import com.isslab.se_form_backend.persistence.repository.ReviewerRepository;
+import com.isslab.se_form_backend.web.account.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
+import org.springframework.transaction.annotation.Transactional;
 import static com.isslab.se_form_backend.constant.MyConstant.DEFAULT_PASSWORD;
 
 public class PasswordService {
+    private final PasswordEncoder encoder;
+    private final ReviewerRepository reviewers;
 
-    private final PasswordEncoder passwordEncoder;
-    private final StudentRepository studentRepository;
-
-    public PasswordService(PasswordEncoder passwordEncoder, StudentRepository studentRepository) {
-        this.passwordEncoder = passwordEncoder;
-        this.studentRepository = studentRepository;
+    public PasswordService(PasswordEncoder encoder, ReviewerRepository reviewers) {
+        this.encoder = encoder;
+        this.reviewers = reviewers;
     }
 
-    public boolean checkPassword(String studentId, String password) {
-        String existedPassword = studentRepository.getPasswordByStudentId(studentId);
-
-        return passwordEncoder.matches(password, existedPassword);
+    @Transactional
+    public void changePassword(String reviewerId, String oldPassword, String newPassword) {
+        AccountInputs.newPassword(newPassword);
+        var reviewer = reviewers.findById(reviewerId).orElseThrow(AccountProblem::notFound);
+        if (!encoder.matches(oldPassword, reviewer.getPasswordHashed())) {
+            throw new AccountProblem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Invalid credentials.");
+        }
+        reviewer.setPasswordHashed(encoder.encode(newPassword));
+        reviewers.saveAndFlush(reviewer);
     }
 
-    public void changePassword(String studentId, String newPassword) {
-        StudentEntity user = studentRepository.getStudentByStudentId(studentId)
-                .orElseThrow(UserNotFoundException::new);
-        String encodePassword = passwordEncoder.encode(newPassword);
-
-        StudentEntity studentEntity = new StudentEntity(user.getStudentId(), user.getName(), user.getEmail(), user.getClassType(), encodePassword, user.getClassSkipped());
-
-        studentRepository.save(studentEntity);
-    }
-
-    public void resetPassword(String studentId) {
-        StudentEntity user = studentRepository.getStudentByStudentId(studentId)
-                .orElseThrow(UserNotFoundException::new);
-        String encodePassword = passwordEncoder.encode(DEFAULT_PASSWORD);
-        user.setPassword(encodePassword);
-
-        studentRepository.save(user);
+    @Transactional
+    public void resetPassword(String reviewerId) {
+        var reviewer = reviewers.findById(reviewerId).orElseThrow(AccountProblem::notFound);
+        reviewer.setPasswordHashed(encoder.encode(DEFAULT_PASSWORD));
+        reviewers.saveAndFlush(reviewer);
     }
 }

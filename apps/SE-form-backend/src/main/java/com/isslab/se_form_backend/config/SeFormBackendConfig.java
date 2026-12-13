@@ -21,19 +21,15 @@ public class SeFormBackendConfig {
     private final Boolean MOCK = Boolean.FALSE;
 
     @Bean
-    public CsvReader csvReader(PasswordEncoder passwordEncoder){
-        return new CsvReader(passwordEncoder);
+    public CsvReader csvReader(){
+        return new CsvReader();
     }
 
     @Bean
-    public AbstractStudentService studentService(
-            PasswordEncoder passwordEncoder,
-            StudentRepository studentRepository,
-            CsvReader csvReader){
-        if (MOCK) {
-            return new MockStudentService();
-        }
-        return new StudentService(passwordEncoder, studentRepository, csvReader);
+    public StudentService studentService(PasswordEncoder passwordEncoder,
+            com.isslab.se_form_backend.persistence.repository.StudentRepository studentRepository,
+            com.isslab.se_form_backend.persistence.repository.ReviewerRepository reviewerRepository, CsvReader csvReader) {
+        return new StudentService(passwordEncoder, studentRepository, reviewerRepository, csvReader);
     }
 
 //    @Bean
@@ -105,8 +101,8 @@ public class SeFormBackendConfig {
     }
 
     @Bean
-    public PasswordService passwordService(PasswordEncoder passwordEncoder, StudentRepository studentRepository) {
-        return new PasswordService(passwordEncoder, studentRepository);
+    public PasswordService passwordService(PasswordEncoder passwordEncoder, com.isslab.se_form_backend.persistence.repository.ReviewerRepository reviewerRepository) {
+        return new PasswordService(passwordEncoder, reviewerRepository);
     }
 
     @Bean

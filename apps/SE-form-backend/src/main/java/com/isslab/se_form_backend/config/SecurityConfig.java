@@ -1,7 +1,10 @@
 package com.isslab.se_form_backend.config;
 
 import com.isslab.se_form_backend.controller.AuthController;
-import com.isslab.se_form_backend.repository.StudentRepository;
+import com.isslab.se_form_backend.persistence.repository.StudentRepository;
+import com.isslab.se_form_backend.persistence.repository.ReviewerRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.isslab.se_form_backend.web.account.AccountErrors;
 import com.isslab.se_form_backend.security.JwtUtil;
 import com.isslab.se_form_backend.security.filter.JwtAuthFilter;
 import com.isslab.se_form_backend.security.property.AdminAuthProperties;
@@ -48,14 +51,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter, ObjectMapper mapper) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((req, res, e) -> res.sendError(HttpServletResponse.SC_UNAUTHORIZED))
-                        .accessDeniedHandler((req, res, e) -> res.sendError(HttpServletResponse.SC_FORBIDDEN))
+                        .authenticationEntryPoint((req, res, e) -> AccountErrors.write(mapper, res, 401, "UNAUTHENTICATED", "Authentication required."))
+                        .accessDeniedHandler((req, res, e) -> AccountErrors.write(mapper, res, 403, "FORBIDDEN", "Access denied."))
                 )
 
                 //許前端資源訪問
@@ -122,7 +125,7 @@ public class SecurityConfig {
         ));
 
         // 允許的方法
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         // 允許的標頭
         configuration.setAllowedHeaders(Arrays.asList("*"));
@@ -138,8 +141,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public StudentUserDetailsService studentUserDetailsService(StudentRepository studentRepository){
-        return new StudentUserDetailsService(studentRepository);
+    public StudentUserDetailsService studentUserDetailsService(StudentRepository studentRepository, ReviewerRepository reviewerRepository){
+        return new StudentUserDetailsService(studentRepository, reviewerRepository);
     }
 
     @Bean
@@ -164,10 +167,5 @@ public class SecurityConfig {
     @Bean
     public AdminAuthProperties adminAuthProperties() {
         return new AdminAuthProperties();
-    }
-
-    @Bean
-    public AuthController authController(AuthenticationManager authenticationManager, JwtUtil jwtUtil, AdminAuthProperties adminAuthProperties, AbstractStudentService studentService) {
-        return new AuthController(authenticationManager, jwtUtil, adminAuthProperties, studentService);
     }
 }

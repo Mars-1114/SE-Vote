@@ -1,39 +1,27 @@
 package com.isslab.se_form_backend.security.service;
 
-import com.isslab.se_form_backend.entity.StudentEntity;
-import com.isslab.se_form_backend.helper.exception.UserNotFoundException;
-import com.isslab.se_form_backend.model.ClassType;
-import com.isslab.se_form_backend.model.Student;
-import com.isslab.se_form_backend.repository.StudentRepository;
-import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-
-import java.util.Optional;
+import com.isslab.se_form_backend.persistence.repository.StudentRepository;
+import com.isslab.se_form_backend.persistence.repository.ReviewerRepository;
+import org.springframework.security.core.userdetails.*;
+import org.springframework.transaction.annotation.Transactional;
 
 public class StudentUserDetailsService implements UserDetailsService {
-    private final StudentRepository studentRepository;
+    private final StudentRepository students;
+    private final ReviewerRepository reviewers;
 
-    public StudentUserDetailsService(StudentRepository studentRepository) {
-        this.studentRepository = studentRepository;
+    public StudentUserDetailsService(StudentRepository students, ReviewerRepository reviewers) {
+        this.students = students;
+        this.reviewers = reviewers;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        StudentEntity student = studentRepository.getStudentByStudentId(username)
-                .orElseThrow(UserNotFoundException::new);
-
-        if(ClassType.ON_SERVICE.equals(student.getClassType())){
-            throw new DisabledException(String.format("該用戶:%s 為夜間部，無法進行評分，請不用登入此系統，謝謝", username));
-        }
-
-        return User.builder()
-                .username(student.getStudentId())
-                .password(student.getPassword())
-                .roles("USER")
-                .build();
+        var student = students.findById(username).filter(row -> Boolean.TRUE.equals(row.getClassType()))
+                .orElseThrow(() -> new UsernameNotFoundException("Reviewer account not found"));
+        var reviewer = reviewers.findById(username)
+                .orElseThrow(() -> new UsernameNotFoundException("Reviewer account not found"));
+        // Qualification controls voting, not account access; T05 rechecks it on submission.
+        return User.withUsername(student.getStudentId()).password(reviewer.getPasswordHashed()).roles("USER").build();
     }
 }

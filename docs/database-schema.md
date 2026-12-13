@@ -75,7 +75,7 @@ container. The fresh SQL script is not automatically rerun at every app startup.
 - Database foreign keys enforce referential identity; imports and services in
   later tasks enforce the student role rules and four-presenter registration cap.
 
-## Intermediate application boundary: T04 and later are pending
+## Intermediate application boundary: T04 accounts are available
 
 T03 introduces the new persistence model without implementing credential/import,
 attendance, submission, grading or export workflows ahead of their tasks.
@@ -86,14 +86,13 @@ contains deprecated fail-fast adapters; every operation throws
 silently losing data. Its bean names are prefixed with `legacy`, distinct from
 the real repositories in `persistence.repository`.
 
-Consequently, legacy account/import/schedule/form/grading/export operations that
-depend on those adapters are unavailable at this intermediate revision. This is
-not a production-ready release. Configured admin token generation and public
-week/TA-email endpoints remain independent of those repositories. T04 will wire
-credentials and roster initialization to the new repositories; T05–T13 replace
-the remaining callers and remove adapters. T03 does not create Reviewer records
-automatically, initialize passwords, count attendance through a service, or
-implement new API routes.
+T04 now connects roster creation/import, reviewer credentials and account APIs to
+the new repositories; see [accounts.md](accounts.md). New daytime students receive
+a Reviewer automatically, while in-service students do not. Legacy schedule/form/
+grading/export operations that depend on the adapters remain unavailable. This
+is not a production-ready release. Public week/TA-email endpoints remain available.
+T05–T13 replace the remaining callers and remove adapters; attendance and new
+grading behavior have not been implemented.
 
 ## PostgreSQL integration verification
 
@@ -109,10 +108,15 @@ When removing that test container, include `docker rm -v` to clean up its own
 anonymous PostgreSQL volume; never remove an existing Compose database volume.
 The test initializes the complete SQL script, validates it against the Hibernate
 mappings, and tests repositories/constraints. Every test case rolls back its data.
-The profile does not load private YAML: its isolated context sets an explicit
-optional classpath config location, and only the three test.database properties
-provide its connection. It will refuse to initialize a nonempty schema, including
-one from a previous run; use another disposable instance for a new run.
+The profile also runs AccountApiIT with real security, controllers and services in
+a separate t04_accounts schema. It verifies atomic imports and reference-checked
+deletions, credentials and role-aware account responses. Each test cleans only its
+own disposable fixtures. Neither context loads private YAML: the schema context
+uses an optional classpath location; the account context uses the public example
+with synthetic credentials. Only the three test.database properties supply their
+database connection. It will refuse to initialize a nonempty schema, including
+one from a previous run; the account schema must also be absent. Use a fresh
+disposable database for every profile run.
 
 The suite checks table/column/PK/FK metadata, String IDs, Boolean role mapping,
 same-person multiweek identities, nullable/unrounded grades/supports, both choice
