@@ -2,7 +2,8 @@
 
 T06 adds the Absence ledger workflows and qualification recounting, using the
 same participation definition as the [weekly ballot APIs](weekly-ballots.md).
-It does not calculate or update grades. T07 has not started.
+It does not calculate or update grades. T07 now provides a separate pure
+[reviewer support calculator](reviewer-support.md); grade orchestration remains T09.
 
 ## Available admin APIs
 

@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T06 implementation complete. T07 and later implementation tasks have not started.
+Status: T01 planning and T02–T07 implementation complete. T08 and later implementation tasks have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -635,7 +635,7 @@ The profile requires an explicit fresh disposable database with an empty public 
 
 ### T06 — Implement Absence ledger, presenter absence API service, and qualification
 
-- **Status:** Complete on 2026-12-13. T07 has not started.
+- **Status:** Complete on 2026-12-13. At the T06 checkpoint T07 had not started; subsequent T07 work is recorded below.
 - **Scope:** Add repeat-safe presenter absence recording and reviewer absence detection from roster versus submissions. Scope every join to student and week. Insert missing Absence records with leave=false, preserving existing rows. Count unexcused records through the graded week and update qualification; replace counter/deletion eligibility behavior. Add the service operation for leave approval and recounting, leaving grade cascades to T09.
 - **Dependencies:** T03–T05.
 - **Acceptance criteria:** Attendance runs before grades. First current unexcused absence qualifies for 75; second immediately disqualifies. Past absence alone does not classify a present reviewer as absent. Repeats create neither extra records nor counters and never revoke leave. No-class does not record reviewer absences. Students remain in the roster. Approved presenter leave still removes that presenter from voting participation.
@@ -667,10 +667,32 @@ The final profile run used explicit synthetic test credentials and separate disp
 
 ### T07 — Implement deterministic reviewer support calculation
 
+- **Status:** Complete on 2026-12-14. T08 has not started.
 - **Scope:** Implement the documented weights/entropy/leave-one-out calculation as a pure calculator over eligible present ballots. Derive A/C from chosen IDs and B for others; retain all those eligible ballots for the single support pass. Return supportA/supportC and the weekly grade without persisting L. Remove old z-score computation from this path; orchestration handles absence/direct grades separately.
 - **Dependencies:** T01/T02 for formula contract/settings; T05 for ballot representation. Can be developed independently of T06's persistence work.
 - **Acceptance criteria:** Matches `revised_support.py` at t=0.25; natural log normalization or equivalent is correct; zero terms skipped, zero A+C uses beta=0.5, clamps retained. Exclude own ballot from probabilities and weights. Unrounded L <= 0.3815 gives 60, including equality; above gives 100. No iterative outlier removal.
 - **Verification:** Focused numerical unit tests for unanimous/mixed peers, all-B peer fallback, reviewer exclusion, symmetry, one-pass behavior and threshold below/equal/above. Use deterministic common ballots for 2/3/4 presenters and >50 reviewers and compare support outputs with the supplied Python reference using an explicit numerical tolerance (e.g. 1e-12 for double results). Generate expected values without changing the external reference or making it a runtime dependency. Small synthetic inputs may test calculator components without changing production assumptions.
+
+#### T07 implementation and verification
+
+- Added pure ReviewerSupportCalculator over a common 2–4 presenter set and identified compact ballots from the already eligible/present reviewer cohort. It reuses VotingChoices for implicit A/B/C reconstruction, validates the entire cohort, tallies once, and subtracts the examined reviewer's vote before deriving peer probabilities, entropy and weights. All calculation state is local to the call; output is immutable and sorted by reviewerId.
+- The calculation uses natural-log entropy normalized by ln(3), skips zero-probability terms, uses beta=0.5 with zero peer A+C, and retains both max(0, value) clamps. supportA/supportC remain unrounded. Their unrounded average <= 0.3815 gives 60, including equality; above gives 100. Grade-60 ballots remain peers for the single pass. No legacy z-score calculation is called.
+- Added ReviewerSupportConfig to provide the calculator from validated grading.t, default 0.25. No config file edits were needed. Results contain only reviewerId/supportA/supportC/grade: L is a local intermediate and is neither returned nor persisted. The pure helper requires at least two reviewers for the mathematical leave-one-out precondition, enabling small component tests; the agreed production >50-reviewer assumption is unchanged.
+- Added a reproducible test-only generator at src/test/reference/generate_reviewer_support.py. It imports the supplied external revised_support.py unchanged, disables adjacent bytecode writes, checks that the source bytes remain unchanged, and calls score_record for full-precision values. It does not use the reference CLI's eight-decimal CSV or execute its default output-writing workflow. The checked-in JSON oracle records the source SHA-256, Python 3.14.7 and 1e-12 absolute tolerance, with no external file or Python requirement for ordinary Maven builds/runtime.
+- Oracle cases cover 20 cohorts / 1,253 reviewer results with 61 or 72 reviewers, 2–4 presenters, unanimous/mixed/uniform ballots, reversed outliers, all-B peer fallback and t=0/0.25/1. Every grade matches the threshold applied to Python's unrounded L. Additional focused cases verify exact/neighboring threshold values, no early rounding, self-exclusion, maximum entropy, clamps, A/C symmetry, input-order and repeated-call independence, immutable output, configuration wiring and invalid-input rejection.
+- **T09 handoff:** Attendance/direct grades, selection of eligible voting peers and ReviewerGrade persistence remain orchestration work. No grading endpoint or persistence path was activated. T08 presenter grading was not started; remaining legacy grading code/callers stay behind the existing fail-fast persistence boundary until their own tasks/T13 cleanup.
+- Added docs/reviewer-support.md with the calculator contract, regeneration command, comparison precision and integration boundary. Updated README/development/schema/attendance notes. Authoritative requirement documents, database schema and private application.yaml remain unchanged.
+
+| Verification | Result |
+| --- | --- |
+| Python reference execution | PASS: 20 deterministic cohorts / 1,253 full-precision reviewer results generated by the unchanged external score_record function; source SHA-256 5aa060ad4dc5c681c986435068765125f142eba9bec4972c6c668d36baa3c7a1 unchanged afterward |
+| Java/Python support and grade parity | PASS: maximum absolute support error 1.1102230246251565e-16, below tolerance 1e-12; all 1,253 grades match |
+| Maven test | PASS: 93 unit cases, including 44 reviewer-calculator cases and 3 configuration-wiring cases; zero failures/errors/skips |
+| Maven postgres-tests verify on disposable PostgreSQL 14 | PASS: 93 unit plus 115 integration cases (17 account + 35 attendance + 29 ballot + 34 schema), zero failures/errors/skips; backend packaging passed with the new bean in the application contexts |
+| Threshold / peer population | PASS: below/equal threshold = 60; immediately above = 100; no premature rounding, self-support or iterative outlier removal |
+| Configuration / scope / whitespace | Private YAML SHA-256 unchanged; no schema, authoritative requirements or frontend edits; git diff --check passed; T08 untouched |
+
+The database profile used explicit synthetic credentials and fresh disposable public/t04_accounts/t05_ballots/t06_attendance schemas, without loading private YAML or the user's database. The labelled T07 container and its own anonymous volume were removed after verification. No frontend checks were repeated because no frontend files changed. Python is used only to regenerate the oracle, not as a production or normal-test dependency.
 
 ### T08 — Implement presenter weighted average and weekly adjustment
 
@@ -774,6 +796,6 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T06 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs, weekly context/ballot APIs, attendance/qualification workflows and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T07–T15 are pending; T07 has explicitly not been started. Grade-aware conclusion and leave integration remain T09/T10 as described in the T06 handoff.
+T01 planning and T02–T07 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs, weekly context/ballot APIs, attendance/qualification workflows, reviewer support calculator and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T08–T15 are pending; T08 has explicitly not been started. Grade-aware conclusion and leave integration remain T09/T10 as described in the T06/T07 handoffs.
 
-Next task, only when authorized: T07 deterministic reviewer support calculation. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T08 presenter weighted average and weekly adjustment. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

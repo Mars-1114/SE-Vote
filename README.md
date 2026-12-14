@@ -4,6 +4,7 @@ T03 新資料模型與空白資料庫初始化請參閱 [Fresh persistence model
 T04 已完成新版登入、名單匯入、帳號與密碼 API，請參閱 [Account and roster APIs](docs/accounts.md)。
 T05 已完成每週 context、最佳／最差投票與點名提交 API，請參閱 [Weekly ballots](docs/weekly-ballots.md)。
 T06 已完成出缺席與資格服務、報告者缺席 API，請參閱 [Attendance](docs/attendance.md)。
+T07 已完成評分者支持度計算與 Python 公式比對，請參閱 [Reviewer support](docs/reviewer-support.md)。
 投票 UI、成績整合與匯出仍待後續任務完成；下方舊版操作流程尚未適用於新版。
 
 本機開發與構建方式請參閱 [Development baseline (T02)](docs/development.md)。

@@ -7,7 +7,9 @@ T05 implements [weekly context and compact ballots](weekly-ballots.md).
 T06 implements [attendance and qualification](attendance.md), with presenter
 absence APIs and services for the later conclusion/leave orchestrator. The frontend,
 schedule registration, grading integration and exports still await their tasks.
-Best/worst UI and new grading formulas remain later tasks.
+T07 supplies the pure [reviewer support calculator](reviewer-support.md), verified
+against the supplied Python reference. Best/worst UI, presenter grading and full
+weekly grade orchestration remain later tasks.
 
 ## Toolchain
 
@@ -106,7 +108,8 @@ The previous top-level `score: "{A: ..., B: ..., C: ...}"` setting is replaced b
 `grading.scores`; move any custom mapping when updating an existing private
 configuration. T02 does not edit private `application.yaml` files. The current
 legacy calculator consumes the validated mapping, but its algorithm is unchanged.
-The new t/target/threshold behavior will be connected in T07/T08.
+T07 uses t and the fixed reviewer threshold in its pure support calculator.
+Presenter target behavior remains T08, and full grading orchestration remains T09.
 
 ### Time contract
 
@@ -174,4 +177,5 @@ Runtime still needs external configuration/credentials and a reachable database;
 no secrets are copied into the image. The image includes the T03 mappings and
 requires the initialized schema. Account/roster APIs use the new repositories;
 T05 also supplies context/submission APIs; UI and remaining workflows, including
-T07/T08 formulas, are pending.
+presenter grading and weekly grade orchestration, are pending. T07's reviewer
+support calculator is available as a configured bean; it does not persist grades.

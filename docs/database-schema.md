@@ -94,8 +94,10 @@ submissions, with participation derived from existing Absence rows; see
 with presenter absence APIs and internal repeat-safe attendance/leave services.
 Remaining legacy schedule/grading/export operations that depend on the adapters remain unavailable. This
 is not a production-ready release. Public week/TA-email endpoints remain available.
-T07–T13 replace the remaining callers and remove adapters. Grade-aware conclusion
-and leave endpoints await T09/T10; no new grading formula has been implemented.
+T07 now adds a pure [reviewer support calculator](reviewer-support.md) without
+database writes. T08–T13 replace the remaining callers and remove adapters.
+Grade-aware conclusion and leave endpoints await T09/T10; presenter grading
+and full weekly orchestration remain pending.
 
 ## PostgreSQL integration verification
 
