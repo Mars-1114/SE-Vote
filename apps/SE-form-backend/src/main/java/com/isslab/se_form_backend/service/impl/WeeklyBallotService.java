@@ -15,21 +15,18 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class WeeklyBallotService {
     private final ReviewerRepository reviewers;
-    private final PresenterRepository presenters;
-    private final AbsenceRepository absences;
+    private final ClassParticipationService participation;
     private final FormSubmissionRepository submissions;
     private final CourseTime time;
 
-    public WeeklyBallotService(ReviewerRepository reviewers, PresenterRepository presenters, AbsenceRepository absences,
+    public WeeklyBallotService(ReviewerRepository reviewers, ClassParticipationService participation,
                                FormSubmissionRepository submissions, CourseTime time) {
         this.reviewers = reviewers;
-        this.presenters = presenters;
-        this.absences = absences;
+        this.participation = participation;
         this.submissions = submissions;
         this.time = time;
     }
@@ -48,7 +45,7 @@ public class WeeklyBallotService {
     @Transactional
     public Submission submit(String reviewerId, int week, BallotRequest request) {
         requireWeek(week);
-        var reviewer = requireReviewer(reviewers.findForSubmission(reviewerId).orElseThrow(WeeklyBallotService::forbidden));
+        var reviewer = requireReviewer(reviewers.findByIdForUpdate(reviewerId).orElseThrow(WeeklyBallotService::forbidden));
         if (!reviewer.getIsQualified()) {
             throw new AccountProblem(HttpStatus.FORBIDDEN, "REVIEWER_DISQUALIFIED", "Reviewer is disqualified.");
         }
@@ -81,11 +78,7 @@ public class WeeklyBallotService {
     }
 
     private List<Presenter> participatingPresenters(int week) {
-        // Any absence removes a presenter, even when leave is approved; always join on week.
-        var absentIds = absences.findAllByWeekOrderByStudentIdAsc(week).stream()
-                .map(AbsenceEntity::getStudentId).collect(Collectors.toSet());
-        return presenters.findAllByWeekOrderByPresentOrderAscPresenterIdAsc(week).stream()
-                .filter(row -> !absentIds.contains(row.getPresenterId()))
+        return participation.forWeek(week).presenters().stream()
                 .map(row -> new Presenter(row.getPresenterId(), row.getStudent().getName(), row.getPresentOrder())).toList();
     }
 

@@ -2,8 +2,9 @@
 
 These endpoints use the new Student and Reviewer repositories. Initialize the
 [fresh schema](database-schema.md) before starting the backend. The [weekly context and submission APIs](weekly-ballots.md) are available in T05.
-The voting UI, attendance, grading and exports remain later increments; the old account UI is
-not yet adapted to this API. This guide supplements the old TA manual until T14.
+T06 supplies [attendance and qualification services](attendance.md); the voting UI,
+grade integration and exports remain later increments. The old account UI is not
+yet adapted to this API. This guide supplements the old TA manual until T14.
 
 ## Authentication and permissions
 

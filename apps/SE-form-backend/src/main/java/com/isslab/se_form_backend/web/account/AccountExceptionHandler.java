@@ -4,6 +4,7 @@ import com.isslab.se_form_backend.controller.AuthController;
 import com.isslab.se_form_backend.controller.PasswordController;
 import com.isslab.se_form_backend.controller.StudentController;
 import com.isslab.se_form_backend.controller.WeeklyBallotController;
+import com.isslab.se_form_backend.controller.AttendanceController;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -19,7 +20,8 @@ import java.util.List;
 
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = {AuthController.class, PasswordController.class, StudentController.class, WeeklyBallotController.class})
+@RestControllerAdvice(assignableTypes = {AuthController.class, PasswordController.class, StudentController.class,
+        WeeklyBallotController.class, AttendanceController.class})
 public class AccountExceptionHandler {
     @ExceptionHandler(AccountProblem.class)
     public ResponseEntity<?> problem(AccountProblem ex) {

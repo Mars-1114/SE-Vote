@@ -12,8 +12,12 @@ import org.springframework.data.repository.query.Param;
 public interface ReviewerRepository extends JpaRepository<ReviewerEntity, String> {
     List<ReviewerEntity> findAllByIsQualifiedTrue();
 
-    // Serialize same-reviewer submissions, including the first insert for a week.
+    // Shared by submissions and attendance/leave changes to serialize qualification checks.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReviewerEntity r where r.reviewerId = :id")
-    Optional<ReviewerEntity> findForSubmission(@Param("id") String reviewerId);
+    Optional<ReviewerEntity> findByIdForUpdate(@Param("id") String reviewerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ReviewerEntity r order by r.reviewerId")
+    List<ReviewerEntity> findAllForAttendance();
 }

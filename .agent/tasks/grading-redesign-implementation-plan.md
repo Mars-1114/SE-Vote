@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T05 implementation complete. T06 and later implementation tasks have not started.
+Status: T01 planning and T02–T06 implementation complete. T07 and later implementation tasks have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -606,7 +606,7 @@ The integration profile uses explicit synthetic credentials, the public classpat
 
 ### T05 — Provide weekly context and validated best/worst submission
 
-- **Status:** Complete on 2026-12-13. T06 has not started.
+- **Status:** Complete on 2026-12-13. At the T05 checkpoint T06 had not started; subsequent T06 work is recorded below.
 - **Scope:** Replace generated-form/score-row persistence with compact weekly ballots. Derive mode and ordered participating presenters from same-week schedule minus Absence. Expose context containing integer week, mode, presenters and reviewer qualification for the UI. Bind reviewer identity to JWT, use UTC+8 timestamp handling, and preserve valid weekly resubmission as a replacement. Voting requires two distinct current participating IDs; roll call stores null choices and permits a comment-only submission. No-class accepts no ballot. Preserve the current optional comment limit unless revised in T01.
 - **Dependencies:** T02–T04; context/submission contracts in sections 3.1/3.4. Absence records can be supplied through repositories until T06 lands.
 - **Acceptance criteria:** Server enforces all ballot rules even if UI validation is bypassed. Ineligible/non-reviewer principals cannot cast ballots, including with previously issued tokens. Implicit B reconstruction covers exactly the same presenter set for all ballots. No client-supplied identity is trusted; no cross-week/absent presenter can be selected. Repeated valid submission yields one row with updated choices/comment.
@@ -635,10 +635,35 @@ The profile requires an explicit fresh disposable database with an empty public 
 
 ### T06 — Implement Absence ledger, presenter absence API service, and qualification
 
+- **Status:** Complete on 2026-12-13. T07 has not started.
 - **Scope:** Add repeat-safe presenter absence recording and reviewer absence detection from roster versus submissions. Scope every join to student and week. Insert missing Absence records with leave=false, preserving existing rows. Count unexcused records through the graded week and update qualification; replace counter/deletion eligibility behavior. Add the service operation for leave approval and recounting, leaving grade cascades to T09.
 - **Dependencies:** T03–T05.
 - **Acceptance criteria:** Attendance runs before grades. First current unexcused absence qualifies for 75; second immediately disqualifies. Past absence alone does not classify a present reviewer as absent. Repeats create neither extra records nor counters and never revoke leave. No-class does not record reviewer absences. Students remain in the roster. Approved presenter leave still removes that presenter from voting participation.
 - **Verification:** Repository-backed tests for repeat attendance calls, approved leave preservation, old/future absence records, first/second absence, leave restoring qualification, same student in multiple weeks, presenter absence changing mode, and cancelled-class reviewer protection. Exercise concurrent duplicate insertion against the composite unique key.
+
+#### T06 implementation and verification
+
+- Added AttendanceService with transactional presenter absence recording, reviewer attendance detection and leave approval/recounting. Added admin PUT /api/weeks/{week}/presenters/{presenterId}/absence and GET /api/weeks/{week}/absences, with the canonical payloads, positive integer weeks, authorization and error envelope. Presenter absence accepts no body, requires a same-week in-service schedule record, and cannot mark an arbitrary reviewer absent.
+- Missing Absence records use PostgreSQL ON CONFLICT DO NOTHING against (studentId, week). Repeats and concurrent writes preserve existing leave=true records; no counter, deletion, password reset or profile rewrite occurs. Reviewer detection uses the Reviewer roster versus same-week FormSubmission, including null-choice roll-call submissions. Already disqualified reviewers remain in the roster.
+- Shared ClassParticipationService derives the identical presenter set/mode for T05 ballots and attendance, excluding all same-week presenter Absence records regardless of leave approval. No-class returns before reviewer absence detection or qualification changes. Participation reads scalar absent IDs rather than caching reviewer Absence entities before the reviewer locks, preventing stale leave values when approval completes while attendance waits.
+- Reviewer qualification is recounted through the processed week using leave=false and week <= that week. A first current unexcused absence leaves qualification true and exposes the T09 direct-75 condition; the second immediately sets it false before the service returns. Past absences do not manufacture a current absence for a present reviewer; future records do not count. Shared reviewer locks in stable order serialize detection, leave approval and T05 submission checks.
+- Leave approval is an internal transactional service operation: only existing same-week absence rows can be approved; repeated approval is idempotent; no revocation operation was added. Reviewer qualification is restored only if fewer than two unexcused absences remain through that week. Presenter leave does not restore participation. Attendance and approval join an outer transaction so T09 can atomically include later grading and roll back the attendance changes if grading fails.
+- Removed old GET /api/form-processing/participant/{week}, GET /api/presenter/participant/{week} and POST /api/presenter/participants handlers. No compatibility alias or replacement mutating GET was added. Remaining legacy registration/grading/export adapters and methods await their own tasks/T13 cleanup.
+- **T09/T10 handoff:** Full POST /api/weeks/{week}/conclude and PUT /api/weeks/{week}/absences/{studentId}/leave remain unpublished until their required grade updates and complete response objects are implemented. T06 services do not create or alter grade rows, including existing grades during leave approval. T09 must call attendance before grading, apply the confirmed 75/0/NULL/roll-call grades, and wrap leave approval with existing-grade updates; approval before grading must not fabricate grades. No new late-appeal policy, ballot-withdrawal behavior or lifecycle state was added. T07 was not started.
+- Added docs/attendance.md and updated README/account/development/schema/ballot guides for the current intermediate version. The full revised TA manual remains T14. Private YAML, the authoritative requirement documents and database schema were not modified.
+
+| Verification | Result |
+| --- | --- |
+| Maven test | PASS: 46 unit cases, zero failures/errors/skips |
+| Final Maven postgres-tests verify on fresh disposable PostgreSQL 14 | PASS: 46 unit cases plus 115 integration cases (35 attendance + 29 ballot + 17 account + 34 schema), zero failures/errors/skips; backend packaging passed |
+| Attendance and qualification | PASS: first/second absence, same student across weeks, old/future absence and submission isolation, repeat detection, approved leave preservation, already disqualified roster members, roll-call attendance, no-schedule/all-presenters-absent protection |
+| Leave and T05 integration | PASS: existing-record requirement, idempotent approval, qualification restored at count 1 but retained false at count 2, presenter participation still excluded, account retained, stale-token submission blocked after disqualification and current qualification visible after restoration |
+| Concurrency | PASS: simultaneous presenter absence inserts preserve one composite-key row; repeated attendance passes report 2/0 new records; concurrent leave/detection remain consistent; forced approval between mode lookup and reviewer locking returns current leave=true in the attendance handoff |
+| Atomicity | PASS: injected qualification failure rolls back whole attendance pass; failed restoration rolls back leave approval; synthetic later-phase failure in an outer transaction rolls back ledger and qualification together |
+| APIs and scope | PASS: admin-only access, positive integer weeks, sorted week-scoped lists, no-body validation, removed old routes, and absence of incomplete conclude/leave APIs; no grade writes or frontend changes |
+| Private configuration / whitespace | Private application.yaml SHA-256 baseline unchanged; git diff --check passed |
+
+The final profile run used explicit synthetic test credentials and separate disposable public/t04_accounts/t05_ballots/t06_attendance schemas. No private YAML or user database was loaded. Each run requires a fresh test database. The labelled T06 container and its own anonymous PostgreSQL volume were removed afterward. No frontend checks were repeated because T06 changes no frontend files.
 
 ### T07 — Implement deterministic reviewer support calculation
 
@@ -749,6 +774,6 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T05 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs, weekly context/ballot APIs and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T06–T15 are pending; T06 has explicitly not been started.
+T01 planning and T02–T06 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs, weekly context/ballot APIs, attendance/qualification workflows and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T07–T15 are pending; T07 has explicitly not been started. Grade-aware conclusion and leave integration remain T09/T10 as described in the T06 handoff.
 
-Next task, only when authorized: T06 Absence ledger, presenter absence API and qualification workflows. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T07 deterministic reviewer support calculation. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

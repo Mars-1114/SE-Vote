@@ -4,8 +4,10 @@ T02 established validated settings, a fixed UTC+8 clock and checked builds.
 T03 now provides the [fresh persistence model](database-schema.md). Read that
 guide before starting a database. T04 now implements the [account and roster APIs](accounts.md).
 T05 implements [weekly context and compact ballots](weekly-ballots.md).
-The frontend and schedule/attendance/grading/export workflows still await their
-tasks. Best/worst UI and new grading formulas remain later tasks.
+T06 implements [attendance and qualification](attendance.md), with presenter
+absence APIs and services for the later conclusion/leave orchestrator. The frontend,
+schedule registration, grading integration and exports still await their tasks.
+Best/worst UI and new grading formulas remain later tasks.
 
 ## Toolchain
 
