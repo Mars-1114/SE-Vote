@@ -95,9 +95,10 @@ with presenter absence APIs and internal repeat-safe attendance/leave services.
 Remaining legacy schedule/grading/export operations that depend on the adapters remain unavailable. This
 is not a production-ready release. Public week/TA-email endpoints remain available.
 T07 now adds a pure [reviewer support calculator](reviewer-support.md) without
-database writes. T08–T13 replace the remaining callers and remove adapters.
-Grade-aware conclusion and leave endpoints await T09/T10; presenter grading
-and full weekly orchestration remain pending.
+database writes. T08 adds a pure [presenter scoring calculator](presenter-scoring.md)
+using final grade-100 ballots and a common weekly adjustment. T09–T13 replace the
+remaining callers and remove adapters. Grade-aware conclusion, leave endpoints
+and full weekly orchestration await T09/T10; neither calculator persists grades.
 
 ## PostgreSQL integration verification
 

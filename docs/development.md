@@ -8,8 +8,9 @@ T06 implements [attendance and qualification](attendance.md), with presenter
 absence APIs and services for the later conclusion/leave orchestrator. The frontend,
 schedule registration, grading integration and exports still await their tasks.
 T07 supplies the pure [reviewer support calculator](reviewer-support.md), verified
-against the supplied Python reference. Best/worst UI, presenter grading and full
-weekly grade orchestration remain later tasks.
+against the supplied Python reference. T08 supplies the pure
+[presenter weighted average and adjustment](presenter-scoring.md). Best/worst UI
+and full weekly grade orchestration remain later tasks.
 
 ## Toolchain
 
@@ -109,7 +110,8 @@ The previous top-level `score: "{A: ..., B: ..., C: ...}"` setting is replaced b
 configuration. T02 does not edit private `application.yaml` files. The current
 legacy calculator consumes the validated mapping, but its algorithm is unchanged.
 T07 uses t and the fixed reviewer threshold in its pure support calculator.
-Presenter target behavior remains T08, and full grading orchestration remains T09.
+T08 uses the configured mapping and presenter target in its pure presenter
+calculator. Full grading orchestration remains T09.
 
 ### Time contract
 
@@ -176,6 +178,6 @@ The image exposes port 8080 and packages frontend assets in the Spring Boot JAR.
 Runtime still needs external configuration/credentials and a reachable database;
 no secrets are copied into the image. The image includes the T03 mappings and
 requires the initialized schema. Account/roster APIs use the new repositories;
-T05 also supplies context/submission APIs; UI and remaining workflows, including
-presenter grading and weekly grade orchestration, are pending. T07's reviewer
-support calculator is available as a configured bean; it does not persist grades.
+T05 also supplies context/submission APIs. T07/T08 reviewer and presenter
+calculators are available as configured beans; they do not persist grades.
+UI and remaining workflows, including weekly grade orchestration, are pending.

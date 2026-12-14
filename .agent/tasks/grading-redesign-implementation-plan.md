@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T07 implementation complete. T08 and later implementation tasks have not started.
+Status: T01 planning and T02–T08 implementation complete. T09 and later implementation tasks have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -667,7 +667,7 @@ The final profile run used explicit synthetic test credentials and separate disp
 
 ### T07 — Implement deterministic reviewer support calculation
 
-- **Status:** Complete on 2026-12-14. T08 has not started.
+- **Status:** Complete on 2026-12-14. At the T07 checkpoint T08 had not started; subsequent T08 work is recorded below.
 - **Scope:** Implement the documented weights/entropy/leave-one-out calculation as a pure calculator over eligible present ballots. Derive A/C from chosen IDs and B for others; retain all those eligible ballots for the single support pass. Return supportA/supportC and the weekly grade without persisting L. Remove old z-score computation from this path; orchestration handles absence/direct grades separately.
 - **Dependencies:** T01/T02 for formula contract/settings; T05 for ballot representation. Can be developed independently of T06's persistence work.
 - **Acceptance criteria:** Matches `revised_support.py` at t=0.25; natural log normalization or equivalent is correct; zero terms skipped, zero A+C uses beta=0.5, clamps retained. Exclude own ballot from probabilities and weights. Unrounded L <= 0.3815 gives 60, including equality; above gives 100. No iterative outlier removal.
@@ -696,10 +696,33 @@ The database profile used explicit synthetic credentials and fresh disposable pu
 
 ### T08 — Implement presenter weighted average and weekly adjustment
 
+- **Status:** Complete on 2026-12-14. T09 has not started.
 - **Scope:** Add a pure presenter calculator over final grade-100 ballots for the week. Compute all raw scores using configured mapping, then delta=max(0,T-max(raw scores)), then adjusted scores for participating presenters only. No z-score code is called. Store unrounded results; format display/export grades only at the output boundary to one decimal using half-up rounding. Do not calculate from stored adjusted grades or formatted output.
 - **Dependencies:** T01/C1 and T02; ballot representation from T05 and reviewer-result contract from T07.
 - **Acceptance criteria:** TA-overridden 100 ballots are included exactly as automatic 100 ballots. Other grades and NULL are excluded. Default 88/85/82 shifts to 90/87/84; max=T or max>T leaves all raw scores unchanged. Ties and gaps remain intact. No absent/leave/roll-call grade participates in max or shift. With default mapping the raw presenter mean is 85 for complete ballots. No silent fallback score is invented if required assumptions fail.
 - **Verification:** Unit tests covering 2–4 presenters, default and valid custom map/T, max below/equal/above T, ties, grade-100 inclusion and exclusions, unchanged pairwise gaps, raw-mean invariant, and recomputation from ballots rather than prior grades. Demonstrate a result that would differ under legacy z-score removal to prove that filter is absent.
+
+#### T08 implementation and verification
+
+- Added pure PresenterScoreCalculator and its PresenterScoreConfig bean, using the existing validated grading.scores and grading.presenter-target properties. It accepts an ordered common 2–4 participating presenter set and FinalBallot(reviewerId, VotingChoices, final weekly grade) rows. Only grade exactly 100 contributes, with no distinction between automatic grades and TA overrides. NULL, 0, 60, 75 and other non-100 grades are excluded before inspecting their choices.
+- Each contributing ballot must have distinct same-week participating choices. It reuses VotingChoices to reconstruct A/B/C. Raw scores sum configured vote-count weights then divide once by the contributor count, algebraically equivalent to the documented probability-weighted average. This avoids premature probability-division drift at exact target boundaries without rounding or introducing an epsilon policy. Delta is max(0, target - max(raw scores)), added unchanged to all participating raw grades.
+- Returns immutable WeeklyResult data with contributor count, adjustment and ordered presenter results (presenterId/rawGrade/final grade), with all values unrounded. Raw grades/adjustment are internal calculation evidence, not added schema columns or public grade-response fields. Calls share only immutable settings and always recompute from original ballots and current final reviewer grades, never from stored/adjusted/display grades.
+- Rejects no-class/roll-call presenter sets, invalid grade-100 choices, duplicate/unidentified reviewers, invalid final numeric grades and zero contributors rather than inventing fallback scores. Excluded direct-grade rows can have no ballot. Absent presenters are excluded by the caller's common participation set; their direct grades never enter this calculator's maximum or shift. The production >50-participating-reviewer assumption is unchanged; the contributing grade-100 count can be smaller.
+- The new path invokes no legacy z-score filtering or reviewer support recalculation. A 61-reviewer fixture includes one reversed grade-100 ballot with absolute legacy z-score >2.5; the new result retains that ballot and differs from the legacy filter's 100/70 outcome. Override recalculation tests change a final 60 to 100, recompute the entire raw group/shift from ballots, and preserve the earlier output and inputs.
+- **T09 handoff:** Join same-week original submissions to final ReviewerGrade rows, provide only participating presenter IDs and persist Result.grade unrounded. Attendance/direct presenter absence/leave/roll-call outcomes, conclude/leave/override orchestration and API/export formatting remain later tasks. No endpoint, database write, grading orchestration or support recalculation was activated. T09 has not started; legacy callers remain at the fail-fast persistence boundary until replacement/T13 cleanup.
+- Added docs/presenter-scoring.md and updated README/development/schema/reviewer-support notes. Private application.yaml, authoritative grading/model requirements, database schema, existing reviewer calculator and Python reference/oracle were unchanged.
+
+| Verification | Result |
+| --- | --- |
+| Final Maven postgres-tests verify | PASS: 121 unit cases plus 115 integration cases (17 account + 35 attendance + 29 ballot + 34 schema), zero failures/errors/skips; backend packaging passed with both calculator beans wired |
+| Presenter tests | PASS: 26 calculator cases plus 2 isolated configuration cases, covering 2/3/4 presenters, 60-contributor default 88/85/82 -> 90/87/84, default mean 85, ties and pairwise gaps |
+| Adjustment/precision | PASS: max below/equal/above target, adjacent floating-point target values with no comparison tolerance, unrounded fractional outputs, custom symmetric/asymmetric score mappings and targets |
+| Final-grade selection/recalculation | PASS: only exact 100 contributes, TA override inclusion, exclusions including NULL and near-100, recomputation from original ballots, no legacy z-score removal, and no use of earlier adjusted output |
+| Safety/independence | PASS: invalid/no-class/roll-call inputs and zero contributors fail; outside-participation choices rejected; immutable output, input-order invariance and independent concurrent cohorts |
+| Existing T07 behavior | PASS: all Python parity and reviewer-support tests remain unchanged and pass within their 1e-12 tolerance |
+| Configuration / scope / whitespace | Private application.yaml SHA-256 unchanged; no schema, authoritative requirements or frontend edits; git diff --check passed; T09 untouched |
+
+The final run used explicit synthetic credentials and disposable public/t04_accounts/t05_ballots/t06_attendance schemas, without private YAML or the user database. The labelled T08 container and its own anonymous volume were removed afterward. No frontend checks were repeated because no frontend files changed. The initial exact-target test exposed probability-division drift; the equivalent single-division weighted-total calculation corrected it, and the final complete verification passed.
 
 ### T09 — Compose weekly grading, leave approval, and TA override workflows
 
@@ -796,6 +819,6 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T07 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs, weekly context/ballot APIs, attendance/qualification workflows, reviewer support calculator and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T08–T15 are pending; T08 has explicitly not been started. Grade-aware conclusion and leave integration remain T09/T10 as described in the T06/T07 handoffs.
+T01 planning and T02–T08 implementation are complete. The persistence model, fresh-schema procedure, account/roster APIs, weekly context/ballot APIs, attendance/qualification workflows, reviewer/presenter calculators and verification evidence are recorded above. The three authoritative requirements documents and private configuration remain unchanged. T09–T15 are pending; T09 has explicitly not been started. Grade-aware conclusion, leave/override integration and persistence remain T09/T10 as described in the T06–T08 handoffs.
 
-Next task, only when authorized: T08 presenter weighted average and weekly adjustment. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T09 weekly grading, leave approval and TA override orchestration. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
