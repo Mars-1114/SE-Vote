@@ -25,9 +25,9 @@ are 60 or 100. L is only a local intermediate, not a result field or stored valu
 The calculator has no repository, clock, HTTP, logging or mutable calculation-state
 dependency, and does not modify its input cohort.
 
-T09 will compose this calculator with the T06 attendance service, exclude
-disqualified/absent/approved-leave reviewers before calculation, assign direct
-attendance/roll-call grades separately, and persist the resulting supports/grades.
+T09 now composes this calculator with the T06 attendance service, excludes
+disqualified/absent/approved-leave reviewers before calculation, assigns direct
+attendance/roll-call grades separately, and persists the resulting supports/grades.
 T08 now provides the separate [presenter calculator](presenter-scoring.md) over
 final grade-100 ballots. The calculators do not publish endpoints, persist results
 or alter the old fail-fast grading callers. The reviewer calculator never

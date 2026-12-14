@@ -60,14 +60,14 @@ new final grades; the entire group and adjustment are recomputed from scratch.
 
 ## Remaining integration
 
-T09 will select the same-week participating presenters and join original
-submissions with final ReviewerGrade rows, then persist Result.grade as the final
+T09 now selects the same-week participating presenters and joins original
+submissions with final ReviewerGrade rows, then persists Result.grade as the final
 unrounded PresenterGrade value. T09 separately handles presenter absence/leave,
 roll-call grades, conclusion, leave correction and override orchestration.
 Those direct grades must not enter this calculator's maximum or adjustment.
 
 T08 does not add endpoints, grade writes, override handling or attendance changes.
-T09 has not started. Public APIs/exports will format grades to one decimal with
+T09's [service orchestration](weekly-grading.md) is implemented. Public APIs/exports will format grades to one decimal with
 half-up rounding at their output boundary; this calculator performs no formatting.
 Existing legacy grading callers remain behind their fail-fast persistence boundary
 until their scheduled replacement and T13 cleanup.

@@ -96,9 +96,11 @@ Remaining legacy schedule/grading/export operations that depend on the adapters 
 is not a production-ready release. Public week/TA-email endpoints remain available.
 T07 now adds a pure [reviewer support calculator](reviewer-support.md) without
 database writes. T08 adds a pure [presenter scoring calculator](presenter-scoring.md)
-using final grade-100 ballots and a common weekly adjustment. T09–T13 replace the
-remaining callers and remove adapters. Grade-aware conclusion, leave endpoints
-and full weekly orchestration await T09/T10; neither calculator persists grades.
+using final grade-100 ballots and a common weekly adjustment. T09 adds
+[transactional grading, leave and override services](weekly-grading.md), which
+persist results through canonical repositories. T10–T13 replace remaining callers
+and remove adapters. Public grading/leave endpoints await T10; the calculators
+themselves remain pure.
 
 ## PostgreSQL integration verification
 
@@ -121,11 +123,13 @@ own disposable fixtures. WeeklyBallotApiIT additionally tests real context/submi
 t05_ballots schema, with a controllable clock and no attendance/grading mutations.
 AttendanceIT adds t06_attendance for the attendance/leave services, presenter
 absence/list APIs, qualification, concurrency and rollback checks. It writes no grades.
+WeeklyGradingIT adds t09_grading for full grade persistence, overrides, leave,
+presenter-only recalculation, concurrency and commit/rollback reporting.
 None of these contexts loads private YAML: the schema context
 uses an optional classpath location; the account context uses the public example
 with synthetic credentials. Only the three test.database properties supply their
 database connection. It will refuse to initialize a nonempty schema, including
-one from a previous run; the t04_accounts, t05_ballots and t06_attendance schemas must also be absent. Use a fresh
+one from a previous run; t04_accounts, t05_ballots, t06_attendance and t09_grading must also be absent. Use a fresh
 disposable database for every profile run.
 
 The suite checks table/column/PK/FK metadata, String IDs, Boolean role mapping,

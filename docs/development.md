@@ -6,11 +6,12 @@ guide before starting a database. T04 now implements the [account and roster API
 T05 implements [weekly context and compact ballots](weekly-ballots.md).
 T06 implements [attendance and qualification](attendance.md), with presenter
 absence APIs and services for the later conclusion/leave orchestrator. The frontend,
-schedule registration, grading integration and exports still await their tasks.
+schedule registration, grading APIs and exports still await their tasks.
 T07 supplies the pure [reviewer support calculator](reviewer-support.md), verified
 against the supplied Python reference. T08 supplies the pure
 [presenter weighted average and adjustment](presenter-scoring.md). Best/worst UI
-and full weekly grade orchestration remain later tasks.
+and API completion remain later tasks. T09 provides transactional
+[weekly grading, leave and override services](weekly-grading.md).
 
 ## Toolchain
 
@@ -111,7 +112,8 @@ configuration. T02 does not edit private `application.yaml` files. The current
 legacy calculator consumes the validated mapping, but its algorithm is unchanged.
 T07 uses t and the fixed reviewer threshold in its pure support calculator.
 T08 uses the configured mapping and presenter target in its pure presenter
-calculator. Full grading orchestration remains T09.
+calculator. T09 composes both calculators with attendance and grade persistence;
+the complete admin API and public display formatting remain T10.
 
 ### Time contract
 
@@ -180,4 +182,5 @@ no secrets are copied into the image. The image includes the T03 mappings and
 requires the initialized schema. Account/roster APIs use the new repositories;
 T05 also supplies context/submission APIs. T07/T08 reviewer and presenter
 calculators are available as configured beans; they do not persist grades.
-UI and remaining workflows, including weekly grade orchestration, are pending.
+T09 adds grading orchestration/persistence services. UI, API completion and
+exports remain pending.

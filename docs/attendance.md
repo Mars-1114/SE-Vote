@@ -3,7 +3,8 @@
 T06 adds the Absence ledger workflows and qualification recounting, using the
 same participation definition as the [weekly ballot APIs](weekly-ballots.md).
 It does not calculate or update grades. T07 now provides a separate pure
-[reviewer support calculator](reviewer-support.md); grade orchestration remains T09.
+[reviewer support calculator](reviewer-support.md). T09 now wraps this service in
+[weekly grading orchestration](weekly-grading.md).
 
 ## Available admin APIs
 
@@ -89,14 +90,13 @@ continues to exclude that presenter from participation.
 
 Approval is idempotent. Its ledger and qualification updates share one transaction;
 a failure rolls both back. It joins an outer caller transaction, as does reviewer
-attendance, so T09 can include later grade writes in the same atomic operation.
+attendance; T09 now includes later grade writes in the same atomic operation.
 
-The public leave endpoint and POST /api/weeks/{week}/conclude remain T09/T10
-integration work: their agreed responses include grade updates. T06 intentionally
-does not publish incomplete versions. Existing grade rows remain unchanged when
-calling this internal service alone. T09 must wrap approval with the approved-leave
-NULL/disqualification-0 grade updates; approval before grading must not create
-grade rows. The supported manual procedure still excludes late appeals and leave
+The public leave endpoint and POST /api/weeks/{week}/conclude remain T10 work.
+Existing grade rows remain unchanged when calling AttendanceService alone. Use
+T09's WeeklyGradingService boundary to include approved-leave NULL/disqualification-0
+grade corrections atomically; approval before grading creates no grade rows.
+The supported manual procedure still excludes late appeals and leave
 approval for valid same-week ballot submitters. No deadline or lifecycle state
 machine has been introduced.
 
@@ -111,7 +111,7 @@ AttendanceIT runs with the postgres-tests profile in a separate disposable
 t06_attendance schema, using synthetic credentials and the public classpath
 example. It never loads private application.yaml. Each profile run requires a
 fresh database: public must be empty and t04_accounts, t05_ballots and
-t06_attendance must not already exist. See [database-schema.md](database-schema.md)
+t06_attendance and t09_grading must not already exist. See [database-schema.md](database-schema.md)
 for the command and disposable database requirements.
 
 Checks cover repeat/concurrent inserts, first/second absences, week isolation,
