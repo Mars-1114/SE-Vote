@@ -67,10 +67,10 @@ roll-call grades, conclusion, leave correction and override orchestration.
 Those direct grades must not enter this calculator's maximum or adjustment.
 
 T08 does not add endpoints, grade writes, override handling or attendance changes.
-T09's [service orchestration](weekly-grading.md) is implemented. Public APIs/exports will format grades to one decimal with
-half-up rounding at their output boundary; this calculator performs no formatting.
-Existing legacy grading callers remain behind their fail-fast persistence boundary
-until their scheduled replacement and T13 cleanup.
+T09's [service orchestration](weekly-grading.md) and T10's [public API](backend-api.md)
+are implemented. The API formats gradeDisplay to one decimal with half-up rounding;
+export formatting remains T12. This calculator performs no formatting. Old
+administrative controllers are removed; internal legacy services await T13 cleanup.
 
 ## Verification
 

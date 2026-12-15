@@ -2,10 +2,10 @@
 
 T05 connects weekly context and compact submissions to the new repositories.
 The frontend is still awaiting T11. T06 adds [attendance and qualification](attendance.md),
-including presenter absence APIs and internal attendance/leave services. Schedule
-registration, grade-aware conclusion/leave APIs and grading remain later tasks.
-Integration tests still supply schedule fixtures directly; the complete revised
-TA procedure remains T14.
+including presenter absence APIs and internal attendance/leave services. T09/T10
+now provide grading orchestration and [administrative APIs](backend-api.md),
+including registration and grade-aware conclusion/leave. The complete revised
+TA manual remains T14; the frontend remains T11.
 
 See [accounts.md](accounts.md) for login and bearer tokens, and
 [database-schema.md](database-schema.md) for fresh database initialization.
@@ -137,8 +137,8 @@ by qualification.
 
 The old POST /api/form-processing/ and reviewer GET /api/presenter/ handlers are
 removed without aliases. T06 also removes the obsolete attendance handlers.
-Remaining old admin registration/grading/export callers still await their own
-tasks and retain the fail-fast legacy boundary.
+T10 also removes the old admin registration/grading/export controllers. Remaining
+internal adapters await T13; replacement export APIs remain T12 work.
 
 The ordinary Maven suite includes exhaustive implicit-B reconstruction for every
 best/worst pair with two, three and four presenters. The postgres-tests profile
@@ -148,7 +148,7 @@ a controllable clock with a different native offset, and explicitly supplied tes
 database properties. Private application.yaml is never loaded.
 
 Each integration profile run requires a fresh disposable PostgreSQL database:
-public must be empty and t04_accounts/t05_ballots/t06_attendance must not already exist. The tests
+public must be empty and t04_accounts/t05_ballots/t06_attendance/t09_grading/t10_api must not already exist. The tests
 cover modes, week-scoped absence, choice/type validation, role/current qualification
 checks, comment boundaries, UTC+8 precision, own-week replacement, concurrent first
 submissions and database rollback. See database-schema.md for the profile command.

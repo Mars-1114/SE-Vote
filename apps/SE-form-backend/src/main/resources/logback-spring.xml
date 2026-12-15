@@ -1,0 +1,20 @@
+<configuration>
+    <springProperty scope="context" name="LOG_DIR" source="logging.file.path" defaultValue="../backend-output/logs"/>
+    <springProperty scope="context" name="HISTORY" source="logging.logback.rollingpolicy.max-history" defaultValue="14"/>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <charset>UTF-8</charset><layout class="com.isslab.se_form_backend.audit.SafeLogLayout"/>
+        </encoder>
+    </appender>
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/se-vote.log</file>
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <charset>UTF-8</charset><layout class="com.isslab.se_form_backend.audit.SafeLogLayout"/>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/se-vote.%d{yyyy-MM-dd,GMT+08:00}.log</fileNamePattern>
+            <maxHistory>${HISTORY}</maxHistory>
+        </rollingPolicy>
+    </appender>
+    <root level="INFO"><appender-ref ref="CONSOLE"/><appender-ref ref="FILE"/></root>
+</configuration>

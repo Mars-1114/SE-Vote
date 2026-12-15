@@ -7,7 +7,8 @@ T06 已完成出缺席與資格服務、報告者缺席 API，請參閱 [Attenda
 T07 已完成評分者支持度計算與 Python 公式比對，請參閱 [Reviewer support](docs/reviewer-support.md)。
 T08 已完成報告者加權平均與每週成績調整計算，請參閱 [Presenter scoring](docs/presenter-scoring.md)。
 T09 已完成每週評分、請假修正與助教覆寫服務，請參閱 [Weekly grading](docs/weekly-grading.md)。
-投票 UI、完整評分 API 與匯出仍待後續任務完成；下方舊版操作流程尚未適用於新版。
+T10 已完成新版後端 API 與安全日誌，請參閱 [Backend API](docs/backend-api.md) 及 [Backend logs](docs/backend-logging.md)。
+投票 UI 與新版匯出仍待 T11／T12 完成；下方舊版操作流程尚未適用於新版。
 
 本機開發與構建方式請參閱 [Development baseline (T02)](docs/development.md)。
 目前使用 Java 25、Node 24.20.0；隨附 PostgreSQL Compose 的主機 port 為 5433。

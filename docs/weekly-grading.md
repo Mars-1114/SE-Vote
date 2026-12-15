@@ -2,9 +2,9 @@
 
 WeeklyGradingService composes [attendance](attendance.md),
 [reviewer support](reviewer-support.md) and [presenter scoring](presenter-scoring.md)
-in transactions. T09 adds service workflows only. T10 endpoints, public response
-formatting, API/security completion and configurable application-wide file logging
-have not started. Private application.yaml and the schema are unchanged.
+in transactions. T10 now exposes the [administrative API](backend-api.md), public
+grade display formatting and [safe UTF-8 file logs](backend-logging.md). Private
+application.yaml and the schema remain unchanged. The UI remains T11 work.
 
 ## Service boundary
 
@@ -117,7 +117,7 @@ The complete TA manual rewrite remains T14. These restrictions already apply:
 - Do not submit late appeals after the week has passed. TA procedure enforces
   the deadline/order; the services add no scheduler or persisted lifecycle state.
 
-## Error reporting and T10 handoff
+## Error reporting and T10 integration
 
 WorkflowErrorReporter is the shared synchronous reporting boundary. Failed
 conclusion, approval, override and recalculation carry operation, week, actor
@@ -129,17 +129,15 @@ Normal grade outcomes, including support 60 or attendance 0/75, are not errors.
 
 The facade reports each workflow failure once after rollback; a deferred commit
 failure is included. Tests attach a temporary UTF-8 file sink to verify safe
-diagnostics and readable Chinese text. T10 still owns configurable host-accessible
-file output, broad existing audit/exception logging completion/redaction and
-HTTP route/actor context integration. Its error advice should render these
-workflow errors without logging the same exception again. Existing framework
-logging is not claimed to be fully redacted/configured by this increment.
+diagnostics and readable Chinese text. T10 adds configurable host-accessible file
+output and HTTP request/security/CORS context, replaces unsafe audit logging and
+redacts framework message payloads. Its global error advice renders localized
+responses; the filter skips errors already reported by this workflow boundary.
 
-T10 will expose the agreed endpoints with admin authorization, strict request
-payloads, sanitized/localized error responses and one-decimal half-up gradeDisplay
-fields. Internal T09 response records preserve numeric NULL versus 0; they do not
-perform public display formatting. Old administrative grading callers remain at
-the fail-fast legacy boundary until their scheduled T10/T13 removal.
+T10 exposes the agreed endpoints with admin authorization, strict request payloads,
+localized errors and one-decimal half-up gradeDisplay fields. Internal T09 records
+still preserve raw numeric NULL versus 0. Old administrative controller aliases
+are removed; remaining legacy internal services await T13 cleanup.
 
 ## Verification
 
@@ -154,7 +152,7 @@ fails, with no partial stored results.
 
 Use the postgres-tests command in [database-schema.md](database-schema.md) with a
 fresh disposable database: public is empty and t04_accounts, t05_ballots,
-t06_attendance and t09_grading do not already exist. The ordinary unit suite also
+t06_attendance, t09_grading and t10_api do not already exist. The ordinary unit suite also
 checks reporting into a UTF-8 sink and exactly-once facade failure delegation,
 alongside unchanged T07/T08 calculator tests.
 

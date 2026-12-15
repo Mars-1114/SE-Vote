@@ -5,6 +5,9 @@ import com.isslab.se_form_backend.persistence.repository.StudentRepository;
 import com.isslab.se_form_backend.persistence.repository.ReviewerRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.isslab.se_form_backend.web.account.AccountErrors;
+import com.isslab.se_form_backend.audit.ApiAuditFilter;
+import com.isslab.se_form_backend.audit.WorkflowErrorReporter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import com.isslab.se_form_backend.security.JwtUtil;
 import com.isslab.se_form_backend.security.filter.JwtAuthFilter;
 import com.isslab.se_form_backend.security.property.AdminAuthProperties;
@@ -29,6 +32,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
+import org.springframework.web.cors.DefaultCorsProcessor;
+import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
+import java.io.IOException;
 
 import java.util.Arrays;
 
@@ -51,7 +60,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter, ObjectMapper mapper) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter, ApiAuditFilter apiAuditFilter, ObjectMapper mapper) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -105,10 +114,11 @@ public class SecurityConfig {
                 )
 
                 // CORS 配置
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .cors(org.springframework.security.config.Customizer.withDefaults())
 
                 // JWT 過濾器
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(apiAuditFilter, CorsFilter.class);
 
         return http.build();
     }
@@ -139,6 +149,28 @@ public class SecurityConfig {
         source.registerCorsConfiguration("/**", configuration);
 
         return source;
+    }
+
+    @Bean public ApiAuditFilter apiAuditFilter(WorkflowErrorReporter reporter) { return new ApiAuditFilter(reporter); }
+    @Bean public CorsFilter corsFilter(ObjectMapper mapper,
+            @org.springframework.beans.factory.annotation.Qualifier("corsConfigurationSource") CorsConfigurationSource source) {
+        var filter = new CorsFilter(source);
+        filter.setCorsProcessor(new DefaultCorsProcessor() {
+            @Override protected void rejectRequest(ServerHttpResponse response) throws IOException {
+                response.setStatusCode(HttpStatus.FORBIDDEN);
+                response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                mapper.writeValue(response.getBody(), AccountErrors.body("FORBIDDEN", "", java.util.List.of()));
+            }
+        });
+        return filter;
+    }
+    @Bean public FilterRegistrationBean<CorsFilter> corsFilterRegistration(CorsFilter filter) {
+        var registration = new FilterRegistrationBean<>(filter); registration.setEnabled(false); return registration;
+    }
+    @Bean public FilterRegistrationBean<ApiAuditFilter> auditFilterRegistration(ApiAuditFilter filter) {
+        var registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

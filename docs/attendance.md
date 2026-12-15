@@ -43,8 +43,8 @@ An empty list is items=[]. Both endpoints use the existing API error envelope.
 ## Reviewer attendance phase
 
 AttendanceService.recordReviewerAttendance(week) is a transactional service
-operation for T09's future conclusion workflow. No separate mutating attendance
-GET or partial conclude endpoint is published.
+operation used by T09's conclusion workflow. T10 publishes the complete conclude
+API through that transaction boundary; there is no separate mutating attendance GET.
 
 The operation derives participation from same-week scheduled presenters minus
 same-week Absence records. Approved presenter leave also removes participation.
@@ -92,7 +92,8 @@ Approval is idempotent. Its ledger and qualification updates share one transacti
 a failure rolls both back. It joins an outer caller transaction, as does reviewer
 attendance; T09 now includes later grade writes in the same atomic operation.
 
-The public leave endpoint and POST /api/weeks/{week}/conclude remain T10 work.
+The public leave endpoint and POST /api/weeks/{week}/conclude are now available
+through the [T10 API](backend-api.md).
 Existing grade rows remain unchanged when calling AttendanceService alone. Use
 T09's WeeklyGradingService boundary to include approved-leave NULL/disqualification-0
 grade corrections atomically; approval before grading creates no grade rows.
@@ -111,7 +112,7 @@ AttendanceIT runs with the postgres-tests profile in a separate disposable
 t06_attendance schema, using synthetic credentials and the public classpath
 example. It never loads private application.yaml. Each profile run requires a
 fresh database: public must be empty and t04_accounts, t05_ballots and
-t06_attendance and t09_grading must not already exist. See [database-schema.md](database-schema.md)
+t06_attendance, t09_grading and t10_api must not already exist. See [database-schema.md](database-schema.md)
 for the command and disposable database requirements.
 
 Checks cover repeat/concurrent inserts, first/second absences, week isolation,

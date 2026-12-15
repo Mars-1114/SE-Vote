@@ -2,9 +2,10 @@
 
 These endpoints use the new Student and Reviewer repositories. Initialize the
 [fresh schema](database-schema.md) before starting the backend. The [weekly context and submission APIs](weekly-ballots.md) are available in T05.
-T06 supplies [attendance and qualification services](attendance.md); the voting UI,
-grade integration and exports remain later increments. The old account UI is not
-yet adapted to this API. This guide supplements the old TA manual until T14.
+T06 supplies [attendance and qualification services](attendance.md), and T10
+completes the [backend API](backend-api.md). The frontend remains T11 and exports
+remain T12; the old account UI is not yet adapted. This guide supplements the
+old TA manual until T14.
 
 ## Authentication and permissions
 
@@ -106,6 +107,8 @@ Typical codes: 400 INVALID_REQUEST/INVALID_CSV, 401 UNAUTHENTICATED,
 403 FORBIDDEN, 404 NOT_FOUND, and 409 DUPLICATE_STUDENT/STUDENT_IN_USE.
 Unexpected account failures return a generic 500 INTERNAL_ERROR. No credential
 values, hashes, secret configuration or stack traces are returned by these APIs.
+T10 localizes messages/field reasons to Traditional Chinese/Taiwan wording and
+records safe error context in [UTF-8 operational logs](backend-logging.md).
 
 ## Verification
 

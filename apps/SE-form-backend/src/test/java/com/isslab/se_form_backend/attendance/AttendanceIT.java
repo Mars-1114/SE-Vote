@@ -533,18 +533,13 @@ class AttendanceIT {
     }
 
     @Test
-    void oldAttendanceRoutesAreRemovedAndIncompleteConcludeLeaveApisAreNotPublished() throws Exception {
+    void oldAttendanceRoutesAreRemoved() throws Exception {
         for (String route : List.of("/api/form-processing/participant/14", "/api/presenter/participant/14")) {
             mvc.perform(get(route).header("Authorization", "Bearer " + admin))
                     .andExpect(response -> assertThat(response.getResponse().getStatus()).isIn(404, 405));
         }
         mvc.perform(post("/api/presenter/participants").header("Authorization", "Bearer " + admin)
                 .contentType("application/json").content("{}"))
-                .andExpect(response -> assertThat(response.getResponse().getStatus()).isIn(404, 405));
-        mvc.perform(post("/api/weeks/14/conclude").header("Authorization", "Bearer " + admin))
-                .andExpect(response -> assertThat(response.getResponse().getStatus()).isIn(404, 405));
-        mvc.perform(put("/api/weeks/14/absences/R01/leave").header("Authorization", "Bearer " + admin)
-                .contentType("application/json").content("{\"leave\":true}"))
                 .andExpect(response -> assertThat(response.getResponse().getStatus()).isIn(404, 405));
         assertThat(absences.count()).isZero();
     }

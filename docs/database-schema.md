@@ -98,9 +98,10 @@ T07 now adds a pure [reviewer support calculator](reviewer-support.md) without
 database writes. T08 adds a pure [presenter scoring calculator](presenter-scoring.md)
 using final grade-100 ballots and a common weekly adjustment. T09 adds
 [transactional grading, leave and override services](weekly-grading.md), which
-persist results through canonical repositories. T10–T13 replace remaining callers
-and remove adapters. Public grading/leave endpoints await T10; the calculators
-themselves remain pure.
+persist results through canonical repositories. T10 exposes the complete
+[backend API](backend-api.md), enforces schedule registration limits and removes
+old administrative controllers. Remaining internal adapters await T13 cleanup;
+the calculators themselves remain pure. T11/T12 UI/export replacements are pending.
 
 ## PostgreSQL integration verification
 
@@ -125,11 +126,13 @@ AttendanceIT adds t06_attendance for the attendance/leave services, presenter
 absence/list APIs, qualification, concurrency and rollback checks. It writes no grades.
 WeeklyGradingIT adds t09_grading for full grade persistence, overrides, leave,
 presenter-only recalculation, concurrency and commit/rollback reporting.
+WeeklyAdminApiIT adds t10_api for strict admin APIs, concurrent registration,
+grade display/null handling and real configured UTF-8 log privacy checks.
 None of these contexts loads private YAML: the schema context
 uses an optional classpath location; the account context uses the public example
 with synthetic credentials. Only the three test.database properties supply their
 database connection. It will refuse to initialize a nonempty schema, including
-one from a previous run; t04_accounts, t05_ballots, t06_attendance and t09_grading must also be absent. Use a fresh
+one from a previous run; t04_accounts, t05_ballots, t06_attendance, t09_grading and t10_api must also be absent. Use a fresh
 disposable database for every profile run.
 
 The suite checks table/column/PK/FK metadata, String IDs, Boolean role mapping,
