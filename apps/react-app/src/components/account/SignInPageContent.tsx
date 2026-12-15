@@ -24,7 +24,7 @@ const items = [
     {
         icon: <ManageSearchIcon sx={{ color: 'text.secondary' }} />,
         title: '評分審核機制',
-        description: '系統會自動檢驗每位同學的評分分布，請務必遵守規則以避免退件。',
+        description: '請依報告表現選出最佳與最差報告者，其餘自動列為 B；點名模式無須投票。',
     },
 ];
 

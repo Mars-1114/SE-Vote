@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T10 implementation complete. T11 and later implementation tasks have not started.
+Status: T01 planning and T02–T11 implementation complete. T12–T15 have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -793,6 +793,9 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 ### T11 — Replace the student rating interface with best/worst and roll-call views
 
+- **Status:** Complete on 2026-12-15. Best/worst and comment-only roll-call UI now use the authoritative context/submission APIs. Private YAML unchanged; T12 has not started.
+- **Evidence:** [T11 verification](t11-verification.md): 11 focused tests passed, production TypeScript/Vite build and lint passed (existing warnings only), real API browser walkthrough across 2–4 presenters, mobile/desktop, draft/server restoration, account isolation, invalid ballots, qualification changes, no class, roll call, loading, network failure and retry. No backend code or dependencies changed.
+
 - **Scope:** Update FormPage, Score, Rule, Info/InfoMobile/ScoreSummary, presenter types/hooks and form payload. Provide exactly two distinct choices in voting mode, implicit B explanation and optional comment; omit voting entirely in roll call while keeping comment/submission; show no-class and unqualified outcomes from authoritative context. Preserve theme, account navigation and responsive layout. Scope draft data to reviewer/week/mode; avoid stale scores after logout, mode changes or errors. AuthContext's declaration/provider mismatch was already fixed in T02; preserve that checked-build baseline while adapting new context contracts.
 - **Dependencies:** T05 and finalized public contracts in T10; T02 build baseline.
 - **Acceptance criteria:** For 2–4 participating presenters the user selects one best and one different worst and never rates each presenter A/B/C. Roll call submits null IDs plus optional comment. A failed context request is not displayed as a legitimate no-class result. Qualification changes or invalid choices are handled using backend errors. Old quota text and per-presenter score-array/time construction are removed. Drafts do not leak to another reviewer or week. All existing and replacement UI text, accessible names and UI-library defaults must follow the Traditional Chinese/Taiwan wording requirement in section 1; preserve this language baseline when replacing components. Wherever grades are displayed, format them to one decimal with half-up rounding consistent with exports; do not coerce NULL to 0.0 or alter stored/calculation values.
@@ -867,6 +870,6 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T10 implementation are complete. Persistence, canonical backend APIs, attendance/qualification, pure calculators, transactional weekly grading and safe persisted operational logging are recorded above with verification evidence. The three authoritative requirement documents and private configuration remain unchanged. T11–T15 are pending; T11 has explicitly not been started. Frontend voting/account integration remains T11, replacement exports T12, and remaining legacy internal cleanup T13.
+T01 planning and T02–T11 implementation are complete. Persistence, canonical backend APIs, attendance/qualification, pure calculators, transactional weekly grading, persisted operational logging and the student best/worst/roll-call frontend are recorded above with verification evidence. The three authoritative requirement documents and private configuration remain unchanged. T12–T15 remain pending: replacement exports T12, remaining legacy internal cleanup T13, revised TA manual T14 and release acceptance T15.
 
-Next task, only when authorized: T11 best/worst voting and roll-call UI integration. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T12 weekly exports and CSV handling. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

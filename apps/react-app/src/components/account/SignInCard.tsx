@@ -8,13 +8,13 @@ import Link from '@mui/material/Link';
 
 import Typography from '@mui/material/Typography';
 
-import api from '../../lib/axios';
+import api, { apiError } from '../../lib/axios';
 import {ROUTES} from '../../constants/routes';
 
 import ForgotPassword from './ForgotPassword.tsx';
 
 import OutlinedInput from "@mui/material/OutlinedInput";
-import {FormHelperText} from "@mui/material";
+import {Alert, FormHelperText} from "@mui/material";
 import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
@@ -50,9 +50,9 @@ export default function SignInCard() {
 
         let isValid = true;
 
-        if (!/^\d{9,}$/.test(username.value)) {
+        if (!username.value.trim()) {
             setUsernameError(true);
-            setUsernameErrorMessage('學號格式錯誤');
+            setUsernameErrorMessage('請輸入學號或管理員帳號');
             isValid = false;
         } else {
             setUsernameError(false);
@@ -81,12 +81,16 @@ export default function SignInCard() {
         event.preventDefault();
     };
 
-    const { setToken, setName } = useAuth();
+    const { setToken, setName, logout } = useAuth();
+    const [loginError, setLoginError] = React.useState('');
+    const [submitting, setSubmitting] = React.useState(false);
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        if (!validateInputs()) return;
+        if (!validateInputs() || submitting) return;
+        setLoginError('');
+        setSubmitting(true);
 
         const data = new FormData(event.currentTarget);
         const username = data.get('username') as string;
@@ -98,12 +102,13 @@ export default function SignInCard() {
             setToken(res.data.token);
             const me = await api.get('/api/auth/me');
             // localStorage.setItem('name', me.data.name);
-            setName(me.data.name);
+            setName(me.data.name ?? me.data.username);
 
             navigate(ROUTES.FORM);
-        } catch {
-            // 錯誤處理可補上
-        }
+        } catch (error) {
+            logout();
+            setLoginError(apiError(error));
+        } finally { setSubmitting(false); }
     };
 
     const [email, setTAEmail] = React.useState('');
@@ -195,8 +200,9 @@ export default function SignInCard() {
                         )}
                     </FormControl>
                 </Stack>
+                {loginError && <Alert severity="error">{loginError}</Alert>}
                 <ForgotPassword open={open} handleClose={handleClose} email={email}/>
-                <Button type="submit" fullWidth variant="contained" sx={{mt: '0.5rem'}}>
+                <Button type="submit" disabled={submitting} fullWidth variant="contained" sx={{mt: '0.5rem'}}>
                     登入
                 </Button>
             </Box>

@@ -10,7 +10,7 @@ import Stack from "@mui/material/Stack";
 import {backgroundGradientStyle} from "../../styles/backgroundStyles.tsx";
 import Button from "@mui/material/Button";
 import SendIcon from '@mui/icons-material/Send';
-import api from "../../lib/axios.ts";
+import api, { apiError } from "../../lib/axios.ts";
 import OutlinedInput from '@mui/material/OutlinedInput';
 import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
@@ -61,14 +61,11 @@ export default function ChangePassword() {
             );
             alert('密碼修改成功');
         } catch (err) {
-            console.error('密碼修改失敗', err);
-            alert('密碼修改失敗');
+            alert(apiError(err));
         }
     };
 
     const navigate = useNavigate();
-    const STEP_STORAGE_KEY = 'presenter_step';
-    const TOKEN_STORAGE_KEY = 'token';
 
     const { logout } = useAuth();
 
@@ -98,8 +95,6 @@ export default function ChangePassword() {
                     onClick={() => {
                         logout();
                         navigate(ROUTES.SIGN_IN);
-                        localStorage.removeItem(TOKEN_STORAGE_KEY);
-                        sessionStorage.removeItem(STEP_STORAGE_KEY);
                     }}
                 >
                     登出

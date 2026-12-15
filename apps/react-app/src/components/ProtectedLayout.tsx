@@ -1,9 +1,4 @@
-// components/ProtectedLayout.tsx
 import { Outlet, Navigate } from 'react-router-dom';
-import {ROUTES} from "../constants/routes.ts";
-
-export default function ProtectedLayout() {
-    const token = localStorage.getItem('token');
-    const loginPage = ROUTES.SIGN_IN;
-    return token ? <Outlet /> : <Navigate to={loginPage} />;
-}
+import { useAuth } from '../context/AuthContext';
+import { ROUTES } from '../constants/routes';
+export default function ProtectedLayout() { return useAuth().token ? <Outlet /> : <Navigate to={ROUTES.SIGN_IN} replace />; }

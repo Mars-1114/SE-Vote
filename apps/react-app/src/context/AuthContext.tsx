@@ -1,49 +1,32 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-
-interface AuthContextType {
-    username: string | null;
-    setToken: (token: string) => void;
-    setName: (name: string) => void;
-    logout: () => void;
-}
-
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { clearVotingDrafts } from '../lib/voting';
+interface AuthContextType { token: string | null; username: string | null; setToken: (token: string) => void; setName: (name: string) => void; logout: () => void }
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [username, setUsername] = useState<string | null>(null);
-
-    useEffect(() => {
-        const token = localStorage.getItem('token');
-        const name = localStorage.getItem('name');
-        if (token && name) {
-            setUsername(name);
-        }
-    }, []);
-
-    const setToken = (token: string) => {
-        localStorage.setItem('token', token);
+  const [token, updateToken] = useState(() => localStorage.getItem('token'));
+  const [username, setUsername] = useState<string | null>(() => localStorage.getItem('token') ? localStorage.getItem('name') : null);
+  const setToken = (value: string) => {
+    clearVotingDrafts(); localStorage.setItem('token', value); localStorage.removeItem('name');
+    updateToken(value); setUsername(null);
+  };
+  const setName = (name: string) => { localStorage.setItem('name', name); setUsername(name); };
+  const logout = useCallback(() => {
+    clearVotingDrafts(); localStorage.removeItem('token'); localStorage.removeItem('name'); updateToken(null); setUsername(null);
+  }, []);
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === 'token' || event.key === null) {
+        clearVotingDrafts(); updateToken(localStorage.getItem('token'));
+        setUsername(localStorage.getItem('token') ? localStorage.getItem('name') : null);
+      }
     };
-
-    const setName = (name: string) => {
-        localStorage.setItem('name', name);
-        setUsername(name);
-    };
-
-    const logout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('name');
-        setUsername(null);
-    };
-
-    return (
-        <AuthContext.Provider value={{ username, setToken, setName, logout }}>
-    {children}
-    </AuthContext.Provider>
-);
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  return <AuthContext.Provider value={{ token, username, setToken, setName, logout }}>{children}</AuthContext.Provider>;
 };
-
 export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (!context) throw new Error('useAuth must be used within an AuthProvider');
-    return context;
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  return context;
 };
