@@ -6,11 +6,12 @@ guide before starting a database. T04 now implements the [account and roster API
 T05 implements [weekly context and compact ballots](weekly-ballots.md).
 T06 implements [attendance and qualification](attendance.md), with presenter
 absence APIs and services used by weekly grading. T10 provides schedule
-registration and grading APIs; the frontend remains T11 and exports remain T12.
+registration and grading APIs. T11 provides the student voting/roll-call UI;
+T12 provides [weekly CSV exports](exports.md).
 T07 supplies the pure [reviewer support calculator](reviewer-support.md), verified
 against the supplied Python reference. T08 supplies the pure
 [presenter weighted average and adjustment](presenter-scoring.md). The best/worst UI
-remains T11 work. T09 provides transactional
+and comment-only roll call are implemented in T11. T09 provides transactional
 [weekly grading, leave and override services](weekly-grading.md); T10 exposes the
 [complete backend API](backend-api.md) and [safe persisted logs](backend-logging.md).
 

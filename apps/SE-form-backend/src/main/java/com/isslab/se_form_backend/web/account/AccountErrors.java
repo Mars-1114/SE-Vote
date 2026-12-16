@@ -49,6 +49,7 @@ public final class AccountErrors {
             case "must be a positive JSON integer" -> "必須提供正整數，不接受文字或小數。";
             case "must use positive decimal integer syntax", "must be a positive 32-bit integer", "must be a positive integer" -> "必須提供有效的正整數週次。";
             case "this operation accepts no body" -> "此操作不接受請求內容。";
+            case "unsupported export kind" -> "不支援此匯出種類。";
             case "only true is accepted" -> "只接受 leave=true 的請假核准。";
             case "only 100 is accepted" -> "覆寫成績只接受 100。";
             case "must be an array" -> "必須提供陣列。";

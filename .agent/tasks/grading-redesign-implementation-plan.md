@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T11 implementation complete. T12–T15 have not started.
+Status: T01 planning and T02–T12 implementation complete. T13–T15 have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -759,7 +759,7 @@ Final verification required an isolated output directory because another compile
 
 ### T10 — Finish API contracts and retire unsafe administrative entry points
 
-- **Status:** Complete on 2026-12-14. T11 has not started.
+- **Status:** Complete on 2026-12-14. At that checkpoint T11 had not started.
 - **Scope:** Implement sections 3.1–3.6: weekly context/submission, roster/schedule registration, presenter absence, conclude, restricted reviewer override, leave approval and grade reads. Enforce registration maximum across the entire week, not just the batch size. Update GradeInput/response DTOs to reviewer/week and nullable raw/display grades. Apply the exact legacy disposition in section 3.2, including removal of single-presenter calculation, arbitrary grade edits, score-record CRUD and destructive eligibility. Use the documented mutation verbs, authentication and error envelope; update SecurityConfig and exception responses. Export routes follow section 3.7 with T12.
 - **Dependencies:** T04–T09 and completed T01 endpoint contracts. T05/T06 may expose focused routes earlier as part of their increment.
 - **Acceptance criteria:** Reviewer access is limited to own submission/context; administrative changes require ADMIN. Wrong-week references and malformed IDs/choices are rejected consistently. API responses distinguish grade NULL from 0, provide gradeDisplay with half-up formatting, and expose qualification/mode without leaking hashes. Override validation enforces resolved C2 and the retry no-op specified in section 3.6. Removed routes have no handlers or compatibility aliases. No new persisted states or invented late-appeal enforcement are introduced; manual-only restrictions are documented.
@@ -793,7 +793,7 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 ### T11 — Replace the student rating interface with best/worst and roll-call views
 
-- **Status:** Complete on 2026-12-15. Best/worst and comment-only roll-call UI now use the authoritative context/submission APIs. Private YAML unchanged; T12 has not started.
+- **Status:** Complete on 2026-12-15. Best/worst and comment-only roll-call UI now use the authoritative context/submission APIs. Private YAML unchanged; at that checkpoint T12 had not started.
 - **Evidence:** [T11 verification](t11-verification.md): 11 focused tests passed, production TypeScript/Vite build and lint passed (existing warnings only), real API browser walkthrough across 2–4 presenters, mobile/desktop, draft/server restoration, account isolation, invalid ballots, qualification changes, no class, roll call, loading, network failure and retry. No backend code or dependencies changed.
 
 - **Scope:** Update FormPage, Score, Rule, Info/InfoMobile/ScoreSummary, presenter types/hooks and form payload. Provide exactly two distinct choices in voting mode, implicit B explanation and optional comment; omit voting entirely in roll call while keeping comment/submission; show no-class and unqualified outcomes from authoritative context. Preserve theme, account navigation and responsive layout. Scope draft data to reviewer/week/mode; avoid stale scores after logout, mode changes or errors. AuthContext's declaration/provider mismatch was already fixed in T02; preserve that checked-build baseline while adapting new context contracts.
@@ -802,6 +802,9 @@ Verification retained the isolated Maven build directory target/t10-verification
 - **Verification:** TypeScript-checked production build and lint, noting pre-existing unrelated warnings. Review all visible and screen-reader text for Traditional Chinese/Taiwan wording, including errors and mobile views. Focused interaction checks/tests for distinct selection, all supported counts, mobile/desktop, loading/error, no class, roll call, qualification denial, draft restoration/isolation and successful submit. There is no existing frontend test framework: select a small appropriate interaction harness only if needed, and include a browser walkthrough against the real API; do not introduce a large test platform solely for this task.
 
 ### T12 — Update weekly exports and CSV handling
+
+- **Status:** Complete on 2026-12-15. All five canonical POST export kinds, exact CSV schemas, NULL/precision rules, safe file publication and persisted failure diagnostics are implemented. Private YAML unchanged; T13 has not started.
+- **Evidence:** [T12 verification](t12-verification.md): 134 unit tests and 176 PostgreSQL integration cases passed (including 20 export API cases), executable JAR packaged, and all five exports plus I/O-failure reporting passed over real localhost HTTP. [Export API guide](../../docs/exports.md) documents delivery, columns, roots, precision and failure behavior.
 
 - **Scope:** Implement the five POST export kinds, exact ordered schemas, metadata response and server-side output roots in sections 3.7/3.8. Export weekly reviewer/presenter grades, compact submissions, absences and derived raw A/B/C votes. Retire the legacy `/score-records/{week}` route; its analytical use moves to the `votes` export without a legacy table. Use UTF-8 without BOM, CRLF records, schema-defined empty NULL fields and proper CSV quoting. Format grades to one decimal HALF_UP from unrounded storage; keep supports at round-trip precision. Do not filter raw vote export to grade=100 or fabricate votes in roll call.
 - **Dependencies:** Completed T01/C1 and sections 3.7/3.8, T02, T03, T09/T10.
@@ -870,6 +873,6 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T11 implementation are complete. Persistence, canonical backend APIs, attendance/qualification, pure calculators, transactional weekly grading, persisted operational logging and the student best/worst/roll-call frontend are recorded above with verification evidence. The three authoritative requirement documents and private configuration remain unchanged. T12–T15 remain pending: replacement exports T12, remaining legacy internal cleanup T13, revised TA manual T14 and release acceptance T15.
+T01 planning and T02–T12 implementation are complete. Persistence, canonical backend APIs, attendance/qualification, pure calculators, transactional weekly grading, persisted operational logging, the student best/worst/roll-call frontend and canonical CSV exports are recorded above with verification evidence. The three authoritative requirement documents and private configuration remain unchanged. T13–T15 remain pending: remaining legacy internal cleanup/development tooling T13, revised TA manual T14 and release acceptance T15.
 
-Next task, only when authorized: T12 weekly exports and CSV handling. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T13 removal of superseded internal paths and development tooling alignment. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

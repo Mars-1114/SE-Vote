@@ -101,3 +101,13 @@ class, SQL state and stack location to investigate. Do not enable raw body/SQL b
 or exception-message logging to obtain more detail; reproduce with synthetic data
 in a disposable environment instead. Preserve the TA procedure in weekly-grading.md;
 logging does not add submission deadlines or workflow lifecycle state.
+
+## Export failures (T12)
+
+Export failures record operation=export, the validated export kind, week, actor
+and code=EXPORT_FAILED with sanitized cause classes, stack locations and SQL
+states. Exception messages, filesystem paths and CSV/comment/credential values
+are omitted. A failed snapshot creates no file; a failed write never publishes
+a partial final CSV. ExportApiIT checks real I/O and PostgreSQL failures against
+the configured UTF-8 log sink and verifies one primary export failure event.
+See [exports.md](exports.md) for output roots, completion and retry behavior.

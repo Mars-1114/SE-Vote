@@ -41,6 +41,14 @@ class WorkflowErrorReporterTest {
         assertThat(logged).doesNotContain("RAW-private-comment", "diagnostics=", "INTERNAL_ERROR");
     }
 
+    @Test void exportFailureIncludesKindWeekAndSafeCauseWithoutPrivatePathOrPayload() throws Exception {
+        String logged = capture(reporter -> reporter.reportExport("submissions", 14,
+                new java.io.IOException("SECRET-path-password-comment", new SQLException("SECRET SQL", "08006"))));
+        assertThat(logged).contains("ERROR", "operation=export", "kind=submissions", "week=14", "code=EXPORT_FAILED",
+                "java.io.IOException", "java.sql.SQLException", "sqlState=08006", "2026-12-14T00:00:00+08:00");
+        assertThat(logged).doesNotContain("SECRET");
+    }
+
     private String capture(java.util.function.Consumer<WorkflowErrorReporter> action) throws Exception {
         var context = (LoggerContext) LoggerFactory.getILoggerFactory();
         var logger = (Logger) LoggerFactory.getLogger(WorkflowErrorReporter.class);

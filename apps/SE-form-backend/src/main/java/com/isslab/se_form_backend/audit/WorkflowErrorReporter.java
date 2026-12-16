@@ -21,6 +21,17 @@ public class WorkflowErrorReporter {
 
     public WorkflowErrorReporter(CourseTime time) { this.time = time; }
 
+    /** Export paths and exception messages may contain sensitive data: emit only sanitized diagnostics. */
+    public void reportExport(String kind, int week, Throwable failure) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        String actor = auth != null && auth.isAuthenticated() ? identifier(auth.getName()) : "system";
+        log.error("time={} operation=export kind={} week={} actor={} result=failed code=EXPORT_FAILED route={} diagnostics={}",
+                time.submissionTimestamp(), kind, week, actor, currentRoute(), safeTrace(failure));
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            attrs.getRequest().setAttribute(ApiAuditFilter.REPORTED, true);
+        }
+    }
+
     public void report(String operation, int week, String recordId, RuntimeException failure) {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         String actor = auth != null && auth.isAuthenticated() ? identifier(auth.getName()) : "system";

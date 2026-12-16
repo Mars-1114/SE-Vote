@@ -3,8 +3,7 @@ package com.isslab.se_form_backend.service;
 import com.isslab.se_form_backend.entity.FormSubmissionEntity;
 import com.isslab.se_form_backend.helper.CsvWriter;
 import com.isslab.se_form_backend.model.FormSubmission;
-import com.isslab.se_form_backend.model.PresenterGrade;
-import com.isslab.se_form_backend.model.ReviewerGrade;
+import com.isslab.se_form_backend.export.ExportKind;
 import com.isslab.se_form_backend.repository.PresenterRepository;
 import com.isslab.se_form_backend.service.impl.FormProcessingService;
 import com.isslab.se_form_backend.service.impl.PresenterService;
@@ -51,14 +50,10 @@ class CourseTimeIntegrationTest {
     @Test
     void everyExportUsesTheInjectedUtcPlusEightFilename(@TempDir Path directory) throws Exception {
         var writer = new CsvWriter(time);
-        var presenter = PresenterGrade.builder().presenterId("115552001").grade(90.0).build();
-        writer.writePresenterGrades(List.of(presenter), directory.toString(), "2");
-        writer.writeReviewerGrades(List.of(ReviewerGrade.builder().reviewerId("115502001").grades(List.of(presenter)).build()), directory.toString(), "2");
-        writer.writeFormSubmissions(List.of(), directory.toString(), "2");
-        writer.writeScoreRecords(List.of(), directory.toString(), "2");
+        for (var kind : ExportKind.values()) writer.write(directory, 2, kind, List.of());
         try (var files = Files.list(directory.resolve("2"))) {
             assertThat(files.map(path -> path.getFileName().toString()).toList())
-                    .hasSize(4).allMatch(name -> name.endsWith("20260914T000000+0800.csv"));
+                    .hasSize(5).allMatch(name -> name.contains("_20260914T000000+0800_") && name.endsWith(".csv"));
         }
     }
 }

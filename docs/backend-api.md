@@ -1,8 +1,8 @@
-# Backend API contract (T10)
+# Backend API contract (T10/T12)
 
 T10 exposes the weekly administrative workflows on the T03 repositories and T09
-transactional service boundary. The frontend remains T11 work; replacement exports
-remain T12 work. The old UI/manual request examples below README's current-version
+transactional service boundary. T11 provides the student best/worst and roll-call
+frontend; T12 implements [weekly CSV exports](exports.md). The old UI/manual request examples below README's current-version
 notice do not apply to these endpoints. Private application.yaml is unchanged.
 
 All paths start with /api. JSON uses camelCase, string IDs, actual JSON booleans,
@@ -121,8 +121,8 @@ C3/C4 restrictions, not newly introduced server deadlines.
 There are no handlers/aliases for the old singular /student, /presenter,
 /form-processing, /grade, /form-score or /export routes. This removes single-presenter
 grading, arbitrary numeric grade editing, score-row CRUD, mutating attendance GETs,
-destructive eligibility and legacy GET exports. Replacement POST export routes
-are T12 work. Legacy internal adapters await T13 cleanup but are not reachable
+destructive eligibility and legacy GET exports. The five replacement POST export kinds are documented in
+[exports.md](exports.md). Legacy internal adapters await T13 cleanup but are not reachable
 through those old administrative controllers.
 
 ## Error responses and operational logs
@@ -131,7 +131,7 @@ All API errors use {"error":{"code":"...","message":"...","details":[]}} with
 Traditional Chinese/Taiwan messages and sanitized field/row details. Codes remain
 stable: 400 INVALID_REQUEST/INVALID_CSV, 401 UNAUTHENTICATED, 403 FORBIDDEN or
 REVIEWER_DISQUALIFIED, 404 NOT_FOUND, 409 conflicts/readiness, 422 INVALID_BALLOT or
-OVERRIDE_NOT_ELIGIBLE, and generic 500 INTERNAL_ERROR. Standard unsupported-method
+OVERRIDE_NOT_ELIGIBLE, and 500 EXPORT_FAILED for export failures or generic INTERNAL_ERROR. Standard unsupported-method
 and content-type statuses retain the same envelope. No stack traces, raw exception
 messages or secret settings are returned.
 

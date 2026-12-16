@@ -110,10 +110,6 @@ public class SeFormBackendConfig {
         return new CsvWriter(courseTime);
     }
 
-    @Bean
-    public ExportService exportService(PresenterService presenterService, ReviewerService reviewerService, FormProcessingService formProcessingService, CsvWriter csvWriter) {
-        return new ExportService(presenterService, reviewerService, formProcessingService, csvWriter);
-    }
 }
 
 
