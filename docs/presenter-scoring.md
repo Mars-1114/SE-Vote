@@ -69,8 +69,8 @@ Those direct grades must not enter this calculator's maximum or adjustment.
 T08 does not add endpoints, grade writes, override handling or attendance changes.
 T09's [service orchestration](weekly-grading.md) and T10's [public API](backend-api.md)
 are implemented. The API formats gradeDisplay to one decimal with half-up rounding;
-export formatting remains T12. This calculator performs no formatting. Old
-administrative controllers are removed; internal legacy services await T13 cleanup.
+[T12 exports](exports.md) use the same half-up convention. This calculator performs
+no formatting. Old administrative controllers and T13 legacy services are removed.
 
 ## Verification
 

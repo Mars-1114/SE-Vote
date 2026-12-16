@@ -2,14 +2,12 @@ package com.isslab.se_form_backend.security;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
-import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
 import java.util.List;
 
-@Slf4j
 public class JwtUtil {
 
     private final String SECRET_KEY;
@@ -17,7 +15,6 @@ public class JwtUtil {
     private final long RESRT_PASSWORD_EXPIRATION_MS = 15 * 60 * 1000;
 
     public JwtUtil(String SECRET_KEY) {
-        log.info("{}", SECRET_KEY);
         this.SECRET_KEY = SECRET_KEY;
     }
 

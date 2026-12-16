@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T12 implementation complete. T13–T15 have not started.
+Status: T01 planning and T02–T13 implementation complete. T14–T15 have not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -803,7 +803,7 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 ### T12 — Update weekly exports and CSV handling
 
-- **Status:** Complete on 2026-12-15. All five canonical POST export kinds, exact CSV schemas, NULL/precision rules, safe file publication and persisted failure diagnostics are implemented. Private YAML unchanged; T13 has not started.
+- **Status:** Complete on 2026-12-15. All five canonical POST export kinds, exact CSV schemas, NULL/precision rules, safe file publication and persisted failure diagnostics are implemented. Private YAML unchanged; at that checkpoint T13 had not started.
 - **Evidence:** [T12 verification](t12-verification.md): 134 unit tests and 176 PostgreSQL integration cases passed (including 20 export API cases), executable JAR packaged, and all five exports plus I/O-failure reporting passed over real localhost HTTP. [Export API guide](../../docs/exports.md) documents delivery, columns, roots, precision and failure behavior.
 
 - **Scope:** Implement the five POST export kinds, exact ordered schemas, metadata response and server-side output roots in sections 3.7/3.8. Export weekly reviewer/presenter grades, compact submissions, absences and derived raw A/B/C votes. Retire the legacy `/score-records/{week}` route; its analytical use moves to the `votes` export without a legacy table. Use UTF-8 without BOM, CRLF records, schema-defined empty NULL fields and proper CSV quoting. Format grades to one decimal HALF_UP from unrounded storage; keep supports at round-trip precision. Do not filter raw vote export to grade=100 or fabricate votes in roll call.
@@ -814,6 +814,9 @@ Verification retained the isolated Maven build directory target/t10-verification
 - **Error logging:** Verify that export I/O/persistence failures appear in the backend log with export kind/week and sanitized cause, while preserving EXPORT_FAILED and no partial success.
 
 ### T13 — Remove superseded grading/storage paths and align development tooling
+
+- **Status:** Complete on 2026-12-16. Obsolete layers, adapters, statistical helper, mock tooling and fixtures are removed. Canonical wiring, clock metadata, local proxy, combined packaging, image runtime configuration and SPA routing are verified. Private YAML unchanged; T14 has not started.
+- **Evidence:** [T13 verification](t13-verification.md): complete Windows build, 11 frontend tests/lint/type-checked build, 131 backend unit + 176 PostgreSQL integration cases, Linux image build/unit checks, shell syntax checks, host/image artifact scans and actual packaged HTTP/browser/proxy/export checks passed. [Development guide](../../docs/development.md) describes supported tooling and external configuration.
 
 - **Scope:** After callers move, remove old z-score state/GradeHelper usages, per-presenter reviewer grade APIs/models, score-record entities/repositories/importers and unused abstract/mock wiring. Adapt or retire `apps/mock-server` and old fixtures to match the supported dev flow. Keep only genuinely used dependencies. Update scripts/Docker to package the new frontend/backend through the checks established in T02; update deployment configuration references and ports.
 - **Dependencies:** T04–T12 replacement paths complete.
@@ -873,6 +876,6 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T12 implementation are complete. Persistence, canonical backend APIs, attendance/qualification, pure calculators, transactional weekly grading, persisted operational logging, the student best/worst/roll-call frontend and canonical CSV exports are recorded above with verification evidence. The three authoritative requirement documents and private configuration remain unchanged. T13–T15 remain pending: remaining legacy internal cleanup/development tooling T13, revised TA manual T14 and release acceptance T15.
+T01 planning and T02–T13 implementation are complete. Persistence, canonical backend APIs, attendance/qualification, pure calculators, transactional weekly grading, operational logging, best/worst and roll-call UI, CSV exports and cleaned development/packaging paths are recorded above with verification evidence. The three authoritative requirement documents, README TA manual and private configuration remain unchanged. T14 revised TA manual and T15 release acceptance remain pending.
 
-Next task, only when authorized: T13 removal of superseded internal paths and development tooling alignment. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T14 revision of the TA manual and runnable API examples. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

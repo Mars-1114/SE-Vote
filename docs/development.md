@@ -1,4 +1,4 @@
-# Local development and build baseline (T02)
+# Local development and packaging (T13)
 
 T02 established validated settings, a fixed UTC+8 clock and checked builds.
 T03 now provides the [fresh persistence model](database-schema.md). Read that
@@ -81,7 +81,7 @@ with direct values if desired; copying the example above never overwrites it.
 Run the backend with the explicit external file:
 
 ```powershell
-.\mvnw.cmd spring-boot:run '-Dspring-boot.run.arguments=--spring.config.location=file:./application.yaml'
+.\mvnw.cmd '-Dsevote.build-directory=target/dev' clean spring-boot:run '-Dspring-boot.run.arguments=--spring.config.location=file:./application.yaml'
 ```
 
 The example uses port 8080 and now sets `ddl-auto: validate`. First initialize an
@@ -110,8 +110,8 @@ The reviewer threshold is the fixed policy constant **0.3815** in
 
 The previous top-level `score: "{A: ..., B: ..., C: ...}"` setting is replaced by
 `grading.scores`; move any custom mapping when updating an existing private
-configuration. T02 does not edit private `application.yaml` files. The current
-legacy calculator consumes the validated mapping, but its algorithm is unchanged.
+configuration. T02 does not edit private `application.yaml` files. The canonical
+calculators consume the validated mapping; legacy calculators are removed.
 T07 uses t and the fixed reviewer threshold in its pure support calculator.
 T08 uses the configured mapping and presenter target in its pure presenter
 calculator. T09 composes both calculators with attendance and grade persistence;
@@ -125,64 +125,141 @@ start, the existing week-1 behavior is preserved. T02's service clock creates
 server-side text at second precision, for example `2026-12-10T14:05:09+08:00`.
 T03's mapped submission uses OffsetDateTime and a native PostgreSQL timestamp
 with time zone. T05 now saves validated best/worst or roll-call ballots using that
-mapping and server-side timestamps. The legacy service/CSV
-helpers still use the clock, but their legacy repository-backed operations are unavailable
-until their callers are replaced. Legacy export columns/precision and filename
-collision handling remain T12 work.
+mapping and server-side timestamps. T12 applies the same UTC+8 clock to export
+metadata/filenames and preserves timestamp offsets in CSV. T13 removes the
+legacy service, storage and mock paths. Public current-week metadata now uses
+the clock directly and returns an integer.
 
-## Frontend
+## Frontend development
 
-In another PowerShell window, from `apps/react-app`:
+From apps/react-app:
 
 ```powershell
 npm ci
-$env:VITE_API_BASE = 'http://localhost:8080'
 npm run dev
 ```
 
-Open the URL Vite prints (normally `http://localhost:5173`). The environment value
-targets the local backend and avoids the existing fixed remote Vite proxy. For a
-same-origin packaged frontend, leave `VITE_API_BASE` unset when building.
-
-## Verification and packaging
-
-From `apps/SE-form-backend`:
+Open http://localhost:5173. The dev server uses a strict port 5173 and proxies
+/api/ to http://localhost:8080 by default. There is no fixed remote target.
+For a backend on a different local port, set the server-only proxy setting before
+starting Vite:
 
 ```powershell
-.\mvnw.cmd --batch-mode --no-transfer-progress test
-.\mvnw.cmd --batch-mode --no-transfer-progress package
+$env:API_PROXY_TARGET = 'http://localhost:18093'
+npm run dev
 ```
 
-The T02 tests use isolated configuration contexts, mocks and temporary output
-directories; they do not connect to a database or load the private configuration.
-They check property binding/validation, UTC+8 midnight and semester boundaries,
-service use of the injected clock, server-generated submission time and every
-existing export filename path.
+VITE_API_BASE can still select an explicit API origin when needed. Leave it unset
+for ordinary proxy development. Packaged builds produced by the supported scripts
+and Dockerfile force VITE_API_BASE=/ so the browser uses its own backend origin.
+The obsolete mock server and rating-array generator are retired; use the real
+local backend with synthetic accounts and an isolated fresh schema.
 
-From `apps/react-app`:
+## Verification
+
+Backend unit tests do not load private YAML or need a database. Use the Maven
+wrapper with Java 25. To keep generated classes separate from an IDE compiler:
 
 ```powershell
-npm run build
+Set-Location apps/SE-form-backend
+.\mvnw.cmd --batch-mode --no-transfer-progress '-Dsevote.build-directory=target/verification' clean test
+```
+
+The build directory defaults to target. The project property is spelled
+sevote.build-directory; quote the complete -D argument in PowerShell. The
+postgres-tests profile runs schema/account/ballot/attendance/grading/API/export
+integration tests. Follow [database-schema.md](database-schema.md), using a new
+disposable database and explicit test.database.url, username and password for
+each run. No profile silently initializes a shared database.
+
+Frontend checks from apps/react-app:
+
+```powershell
+npm test
 npm run lint
+npm run build
 ```
 
-`build` runs TypeScript before Vite. The Dockerfile and frontend build script use
-this same command; neither bypasses type checking. The backend script uses the
-Maven Wrapper and packages with tests enabled. Unix build scripts stop on command
-failure, so they cannot copy stale output after a failed build. Frontend lint
-findings are reported separately from type-check/build results.
+The built-in Node test harness checks draft isolation and submission contracts.
+Build always type-checks before Vite. Existing lint/bundle advisories are separate
+from errors; no check is bypassed by packaging.
+
+## Combined local packaging
+
+From the repository root on Windows:
+
+```powershell
+& ./apps/scripts/build.ps1
+```
+
+On a Unix system with Node 24.20.0 and Java 25:
+
+```bash
+bash apps/scripts/build-backend.sh
+```
+
+Both paths install the locked frontend dependencies, run frontend tests/lint/build
+and package the backend with unit tests enabled. They stop on failure and do not
+copy generated assets into src/main/resources/static. The shell scripts invoke
+the Maven wrapper through sh and do not require its executable bit; shell files
+and the wrapper use LF as declared in .gitattributes.
+
+The combined JAR is
+apps/SE-form-backend/target/package/SE_form_backend-0.0.1-SNAPSHOT.jar.
+Run it from apps/SE-form-backend with the existing external configuration:
+
+```powershell
+java -jar target/package/SE_form_backend-0.0.1-SNAPSHOT.jar --spring.config.location=file:./application.yaml
+```
+
+The Maven frontend profile packages ../react-app/dist as static resources and
+can be given another source using -Dfrontend.dist=<built-dist-directory>.
+Without this profile, Maven packages an API-only JAR. Private application.yaml
+and old generated src/main/resources/static content are excluded from the base
+resources. The public example configuration is retained. The supported build
+scripts always build a fresh frontend before enabling the profile.
+
+## Docker packaging and runtime
 
 From the repository root:
 
 ```powershell
-docker build -t se-vote:t02 .
+docker build -t se-vote:local -f Dockerfile .
 ```
 
-The image exposes port 8080 and packages frontend assets in the Spring Boot JAR.
-Runtime still needs external configuration/credentials and a reachable database;
-no secrets are copied into the image. The image includes the T03 mappings and
-requires the initialized schema. Account/roster APIs use the new repositories;
-T05 also supplies context/submission APIs. T07/T08 reviewer and presenter
-calculators are available as configured beans; they do not persist grades.
-T09 adds grading orchestration/persistence services; T10 adds the admin APIs and
-safe UTF-8 file logging. UI and replacement exports remain T11/T12 work.
+The image builds with Node 24.20.0 and Java 25, runs frontend tests/lint/type-checked
+build and backend unit tests, then includes the combined JAR in a Java 25 JRE.
+It excludes private YAML, .env files, host node_modules/target/dist and stale
+generated source assets from the build context. PostgreSQL integration tests
+remain an explicit separate verification step.
+
+The default image command requires /config/application.yaml, binds inside the
+container to 0.0.0.0:8080, and exposes port 8080. Mount a separate container-ready
+configuration read-only. Set its datasource URL to a database reachable from
+inside the container: a shared Docker-network service name on port 5432, or
+host.docker.internal:5433 for the bundled host-published database on Docker
+Desktop. localhost inside the application container is not the host database.
+
+Configure logging.file.path and csv.output-path categories under /output, then
+mount a host directory there to retain [logs](backend-logging.md) and
+[exports](exports.md). For example, after preparing those host directories:
+
+```powershell
+docker run --name se-vote-local -p 127.0.0.1:8080:8080 --mount type=bind,source=C:/SE-Vote-config,target=/config,readonly --mount type=bind,source=C:/SE-Vote-output,target=/output se-vote:local
+```
+
+The mounted configuration contains your own connection/credential settings;
+building the image never reads or edits it. To replace the image's default
+command, supply the explicit external config location and container bind/port
+arguments together. The image serves /, /form, /form/, /user/password/change and
+/user/password/reset as SPA routes. Missing assets and unknown APIs retain their
+normal errors, and /api/** remains authenticated. The browser's API calls use the
+same origin as the served frontend.
+
+The docker-push-*.sh scripts now build from the repository root and require an
+explicit IMAGE_REPOSITORY pointing to your authorized registry/repository.
+They publish only when intentionally invoked; T13 verification does not push or
+deploy anything.
+
+The full revised TA procedure remains T14. No grading rule, database schema or
+private application.yaml is changed by this cleanup.

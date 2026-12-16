@@ -12,3 +12,4 @@ apps/backend-output
 output
 config
 *.log
+apps/SE-form-backend/src/main/resources/static

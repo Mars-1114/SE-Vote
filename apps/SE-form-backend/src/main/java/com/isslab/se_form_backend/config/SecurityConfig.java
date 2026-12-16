@@ -1,6 +1,5 @@
 package com.isslab.se_form_backend.config;
 
-import com.isslab.se_form_backend.controller.AuthController;
 import com.isslab.se_form_backend.persistence.repository.StudentRepository;
 import com.isslab.se_form_backend.persistence.repository.ReviewerRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,8 +11,6 @@ import com.isslab.se_form_backend.security.JwtUtil;
 import com.isslab.se_form_backend.security.filter.JwtAuthFilter;
 import com.isslab.se_form_backend.security.property.AdminAuthProperties;
 import com.isslab.se_form_backend.security.service.StudentUserDetailsService;
-import com.isslab.se_form_backend.service.AbstractStudentService;
-import com.isslab.se_form_backend.service.impl.StudentService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -85,17 +82,8 @@ public class SecurityConfig {
                                 "/*.woff", "/*.woff2", "/*.ttf", "/*.eot"          // 字體
                         ).permitAll()
 
-                        // SPA 路由 - 開放（讓前端處理路由）
-                        .requestMatchers(
-                                "/login",
-                                "/dashboard",
-                                "/users",
-                                "/users/**",
-                                "/profile",
-                                "/profile/**",
-                                "/forms",
-                                "/forms/**"
-                        ).permitAll()
+                        // Actual frontend routes; API requests still require authentication.
+                        .requestMatchers("/form", "/form/", "/user/password/change", "/user/password/reset").permitAll()
 
                         // API 端點
                         .requestMatchers("/api/auth/login").permitAll()    // 登入 API

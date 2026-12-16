@@ -4,7 +4,8 @@ WeeklyGradingService composes [attendance](attendance.md),
 [reviewer support](reviewer-support.md) and [presenter scoring](presenter-scoring.md)
 in transactions. T10 now exposes the [administrative API](backend-api.md), public
 grade display formatting and [safe UTF-8 file logs](backend-logging.md). Private
-application.yaml and the schema remain unchanged. The UI remains T11 work.
+application.yaml and the schema remain unchanged. T11 provides the UI, T12
+provides exports, and T13 removes obsolete internal services.
 
 ## Service boundary
 
@@ -137,7 +138,7 @@ responses; the filter skips errors already reported by this workflow boundary.
 T10 exposes the agreed endpoints with admin authorization, strict request payloads,
 localized errors and one-decimal half-up gradeDisplay fields. Internal T09 records
 still preserve raw numeric NULL versus 0. Old administrative controller aliases
-are removed; remaining legacy internal services await T13 cleanup.
+and obsolete internal services are removed through T13.
 
 ## Verification
 

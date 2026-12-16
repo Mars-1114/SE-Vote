@@ -75,33 +75,18 @@ container. The fresh SQL script is not automatically rerun at every app startup.
 - Database foreign keys enforce referential identity; imports and services in
   later tasks enforce the student role rules and four-presenter registration cap.
 
-## Intermediate application boundary: T04 accounts, T05 ballots and T06 attendance
+## Canonical application boundary (T13)
 
-T03 introduces the new persistence model without implementing credential/import,
-attendance, submission, grading or export workflows ahead of their tasks.
-The old `entity` package now contains **unmapped legacy DTOs only**, retained so
-existing callers compile during this staged change. The old `repository` package
-contains deprecated fail-fast adapters; every operation throws
-`LegacyPersistenceUnavailableException` rather than accessing removed tables or
-silently losing data. Its bean names are prefixed with `legacy`, distinct from
-the real repositories in `persistence.repository`.
+All runtime entities and repositories live in persistence.entity and
+persistence.repository. The old unmapped DTOs, fail-fast repository adapters,
+abstract services, mock beans and grading/storage paths have been removed.
 
-T04 now connects roster creation/import, reviewer credentials and account APIs to
-the new repositories; see [accounts.md](accounts.md). New daytime students receive
-a Reviewer automatically, while in-service students do not. T05 connects weekly context and compact
-submissions, with participation derived from existing Absence rows; see
-[weekly-ballots.md](weekly-ballots.md). T06 adds [attendance and qualification](attendance.md),
-with presenter absence APIs and internal repeat-safe attendance/leave services.
-Remaining legacy schedule/grading/export operations that depend on the adapters remain unavailable. This
-is not a production-ready release. Public week/TA-email endpoints remain available.
-T07 now adds a pure [reviewer support calculator](reviewer-support.md) without
-database writes. T08 adds a pure [presenter scoring calculator](presenter-scoring.md)
-using final grade-100 ballots and a common weekly adjustment. T09 adds
-[transactional grading, leave and override services](weekly-grading.md), which
-persist results through canonical repositories. T10 exposes the complete
-[backend API](backend-api.md), enforces schedule registration limits and removes
-old administrative controllers. Remaining internal adapters await T13 cleanup;
-the calculators themselves remain pure. T11/T12 UI/export replacements are pending.
+[Accounts](accounts.md), [weekly ballots](weekly-ballots.md),
+[attendance](attendance.md), [grading](weekly-grading.md) and
+[exports](exports.md) use the seven-table model. Presenter/reviewer calculators
+remain pure; orchestration owns transactions and persistence. Public course
+metadata uses the UTC+8 clock directly. No compatibility storage or historical
+data migration is provided.
 
 ## PostgreSQL integration verification
 
@@ -126,13 +111,14 @@ AttendanceIT adds t06_attendance for the attendance/leave services, presenter
 absence/list APIs, qualification, concurrency and rollback checks. It writes no grades.
 WeeklyGradingIT adds t09_grading for full grade persistence, overrides, leave,
 presenter-only recalculation, concurrency and commit/rollback reporting.
+ExportApiIT adds t12_exports for real CSV files, workflow comparisons and failure logging.
 WeeklyAdminApiIT adds t10_api for strict admin APIs, concurrent registration,
 grade display/null handling and real configured UTF-8 log privacy checks.
 None of these contexts loads private YAML: the schema context
 uses an optional classpath location; the account context uses the public example
 with synthetic credentials. Only the three test.database properties supply their
 database connection. It will refuse to initialize a nonempty schema, including
-one from a previous run; t04_accounts, t05_ballots, t06_attendance, t09_grading and t10_api must also be absent. Use a fresh
+one from a previous run; t04_accounts, t05_ballots, t06_attendance, t09_grading, t10_api and t12_exports must also be absent. Use a fresh
 disposable database for every profile run.
 
 The suite checks table/column/PK/FK metadata, String IDs, Boolean role mapping,

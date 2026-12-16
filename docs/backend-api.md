@@ -122,8 +122,7 @@ There are no handlers/aliases for the old singular /student, /presenter,
 /form-processing, /grade, /form-score or /export routes. This removes single-presenter
 grading, arbitrary numeric grade editing, score-row CRUD, mutating attendance GETs,
 destructive eligibility and legacy GET exports. The five replacement POST export kinds are documented in
-[exports.md](exports.md). Legacy internal adapters await T13 cleanup but are not reachable
-through those old administrative controllers.
+[exports.md](exports.md). T13 removes the obsolete internal adapters, grading/storage layers and mock wiring.
 
 ## Error responses and operational logs
 

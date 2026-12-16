@@ -127,5 +127,6 @@ Use the disposable-database verification procedure in [development.md](developme
 Run the postgres-tests profile with the three test.database.* properties; the
 integration test creates its own t12_exports schema and writes test files under
 target/t12-exports-* and logs under target/t12-export-logs. Never point these
-tests at a shared or production database. The original POM and private YAML are
-unchanged. The revised end-to-end TA manual remains T14.
+tests at a shared or production database. T13 now provides the
+sevote.build-directory property and optional frontend packaging profile; private YAML
+is unchanged. The revised end-to-end TA manual remains T14.

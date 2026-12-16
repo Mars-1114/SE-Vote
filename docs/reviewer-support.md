@@ -30,8 +30,8 @@ disqualified/absent/approved-leave reviewers before calculation, assigns direct
 attendance/roll-call grades separately, and persists the resulting supports/grades.
 T08 now provides the separate [presenter calculator](presenter-scoring.md) over
 final grade-100 ballots. The calculators do not publish endpoints, persist results
-or alter the old fail-fast grading callers. The reviewer calculator never
-calls the legacy z-score logic; remaining legacy code cleanup is T13 work.
+or own transaction boundaries. T13 removes the old fail-fast callers and
+z-score implementation.
 
 ## Calculation behavior
 
