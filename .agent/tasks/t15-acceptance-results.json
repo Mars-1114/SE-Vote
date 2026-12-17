@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-17",
+  "backendUnitTests": 131,
+  "postgresIntegrationTests": 176,
+  "frontendTests": 11,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "pythonCohorts": 20,
+  "pythonReviewerResults": 1253,
+  "maxJavaPythonSupportError": 1.1102230246251565E-16,
+  "initialManualRequests": 241,
+  "subsequentApiRequests": 496,
+  "browserSubmissions": 3,
+  "parsedExports": 35,
+  "phases": [
+    {
+      "name": "BalancedFinish",
+      "passed": true,
+      "week": 5,
+      "requests": 137
+    },
+    {
+      "name": "BalancedSetup",
+      "passed": true,
+      "week": 5,
+      "requests": 3
+    },
+    {
+      "name": "ConfiguredTarget",
+      "passed": true,
+      "week": 5,
+      "requests": 14
+    },
+    {
+      "name": "EmptySchedule",
+      "passed": true,
+      "week": 7,
+      "requests": 12
+    },
+    {
+      "name": "FailureBallots",
+      "passed": true,
+      "week": 6,
+      "requests": 127
+    },
+    {
+      "name": "FailureCheck",
+      "passed": true,
+      "week": 6,
+      "requests": 6
+    },
+    {
+      "name": "FailureSetup",
+      "passed": true,
+      "week": 6,
+      "requests": 3
+    },
+    {
+      "name": "NoClassFinish",
+      "passed": true,
+      "week": 4,
+      "requests": 13
+    },
+    {
+      "name": "NoClassSetup",
+      "passed": true,
+      "week": 4,
+      "requests": 9
+    },
+    {
+      "name": "Permissions",
+      "passed": true,
+      "week": 6,
+      "requests": 11
+    },
+    {
+      "name": "Recovery",
+      "passed": true,
+      "week": 6,
+      "requests": 13
+    },
+    {
+      "name": "RollCallFinish",
+      "passed": true,
+      "week": 3,
+      "requests": 140
+    },
+    {
+      "name": "RollCallSetup",
+      "passed": true,
+      "week": 3,
+      "requests": 8
+    }
+  ],
+  "artifactSha256": {
+    "SE_form_backend-0.0.1-SNAPSHOT.jar": "d124a8e48af9745df6638e423bd2ee3f99cda7fa123c9435120b3c02322d10b5",
+    "t15-image.jar": "4d4862da6bad1af2b6e7058f5d5a81161b158a20bdfa8a1df5a4b125791149ba"
+  },
+  "sourceCommit": "7bc1a9326f4791dbe10e0dbcf21883da758b9501",
+  "toolchain": {
+    "powershell": "7.7.0",
+    "java": "25.0.5",
+    "docker": "29.7.2",
+    "python": "3.14.7",
+    "node": "24.20.0",
+    "postgres": "14"
+  },
+  "pythonRegenerationError": 0,
+  "scriptedApiRequests": 737,
+  "applicationChangesRequired": false,
+  "privateConfigurationChanged": false,
+  "productionDeploymentPerformed": false
+}

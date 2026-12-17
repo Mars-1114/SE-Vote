@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T14 complete. T15 has not started.
+Status: T01–T15 complete. Release acceptance passed on 2026-12-17; no production deployment performed.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -825,7 +825,7 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 ### T14 — Revise the TA manual and runnable API examples
 
-- **Status:** Complete on 2026-12-16. README now supplies the revised Traditional Chinese TA procedure, configuration/startup/annual setup, canonical API examples, grades/leave/override restrictions, CSV delivery and host/container log guidance. Application code and private YAML unchanged; T15 has not started.
+- **Status:** Complete on 2026-12-16. README now supplies the revised Traditional Chinese TA procedure, configuration/startup/annual setup, canonical API examples, grades/leave/override restrictions, CSV delivery and host/container log guidance. Application code and private YAML unchanged; at that checkpoint T15 had not started.
 - **Evidence:** [T14 verification](t14-verification.md): all 32 documented API request patterns exercised through 560 real HTTP requests across four fresh fictional-data workflows; 20 CSV exports parsed/compared; logs and secret omission checked; 20 README PowerShell blocks, runnable scripts and local links checked. [Runnable examples](../../docs/examples/verify-ta-examples.ps1) use the shared [request helper](../../docs/examples/ta-api.ps1).
 
 - **Scope:** Rewrite the affected README/runbook sections in the existing TA-oriented style. Document fresh-schema startup, Java/Node prerequisites, DB port, config including formula parameters/UTC+8, student/reviewer import/default password, schedule maximum, presenter absence before class, mode selection, submit/conclude order, repeat-safe attendance, grade precedence, leave approval deadline, override consequences, export format and annual reset procedure. Link the three authoritative specifications; remove instructions to grade before attendance or delete disqualified reviewers.
@@ -837,6 +837,9 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 ### T15 — Perform release-level acceptance walkthrough and record evidence
 
+- **Status:** Complete on 2026-12-17. Release acceptance passed under the confirmed requirements/TA procedure; no application change was required and private YAML remains unchanged. No production deployment was performed.
+- **Evidence:** [Release acceptance report](t15-verification.md), [structured results](t15-acceptance-results.json) and [staged runtime assertions](t15-acceptance.ps1): 131 backend unit + 176 PostgreSQL integration cases, 11 frontend tests/lint/build, packaged image/browser checks, 20 Python-reference cohorts, 737 traced scripted API requests, three browser submissions, 35 parsed exports and real packaged failure/rollback/log-recovery acceptance passed.
+
 - **Scope:** Exercise the integrated system and record results against the requirements matrix below. Use only synthetic reviewers and presenters. Run focused suites introduced by prior tasks plus the normal backend/frontend/package checks; avoid repeating already-passed unrelated suites without a reason.
 - **Dependencies:** T01–T14 complete; all policy decisions affecting shipped behavior resolved.
 - **Acceptance criteria:** All agreed modes, grades, workflow order, API permissions and exports work from an empty database. Formula parity and the absence of z-score filtering are demonstrated. No application artifacts or docs claim unperformed checks. Any unsupported assumption violation is reported as such, not given a fabricated fallback grade. No production deployment is implied.
@@ -846,23 +849,23 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 ## 6. Cross-increment acceptance matrix
 
-| Requirement | Owner tasks | Evidence |
-| --- | --- | --- |
-| Seven tables, composite keys, integer weeks, no L/counter | T03/T13 | Fresh PostgreSQL schema metadata and repository tests |
-| Roster/reviewer identity and hashed default/reset password | T04 | Import and authentication tests |
-| Same-week participating presenter set; registration maximum | T05/T10 | Context and registration API checks |
-| Exactly one best/worst; B inferred; roll-call null choices | T05/T11 | Backend rejection tests and UI interaction walkthrough |
-| Repeated absence checks safe; qualification not deletion | T06/T09 | First/second/repeat/leave workflow tests |
-| Reviewer 0 / NULL / 75 / 60 / 100 precedence | T07/T09 | Decision-table cases, exact support threshold boundary |
-| Python support parity, one pass, no stored L | T07 | Common deterministic fixture outputs and schema inspection |
-| Final-grade-100 ballot filter, no z-scores | T08/T09/T13 | Override/differential tests and live-call reference scan |
-| Common shift, default/configured T, no shift for direct grades | T08/T09 | Numerical tests and persistence comparison |
-| UTC+8 independent of host/browser timezone | T02/T05/T12 | Boundary clock tests and timestamp/CSV round trip |
-| No-class reviewer protection; roll-call 100 | T06/T09/T11 | API/workflow/UI walkthrough |
-| Administrator-accessible workflow error logs; Chinese or English diagnostics | T09/T10/T12/T14/T15 | Configured UTF-8 file capture, host/container access, context/redaction and rollback checks |
-| Traditional Chinese and Taiwanese UI wording, including accessible labels | T11/T15; existing-component follow-up complete | Locale/text review, frontend build and lint |
-| Nullable exports and correct CSV quoting | T12 | Parsed export fixtures |
-| Revised TA order and annual empty-schema operation | T14/T15 | Executed runbook and packaged startup evidence |
+| Requirement | Owner tasks | Evidence | T15 acceptance |
+| --- | --- | --- | --- |
+| Seven tables, composite keys, integer weeks, no L/counter | T03/T13 | Fresh PostgreSQL schema metadata and repository tests | PASS — Seven-table suite and final runtime metadata |
+| Roster/reviewer identity and hashed default/reset password | T04 | Import and authentication tests | PASS — Roster/password suite; 64 reviewers retained |
+| Same-week participating presenter set; registration maximum | T05/T10 | Context and registration API checks | PASS — Context and fifth-person 409 rejection |
+| Exactly one best/worst; B inferred; roll-call null choices | T05/T11 | Backend rejection tests and UI interaction walkthrough | PASS — Three/four-person UI, distinct choices and implicit B |
+| Repeated absence checks safe; qualification not deletion | T06/T09 | First/second/repeat/leave workflow tests | PASS — Consecutive-week absences, stale-token denial and leave restoration |
+| Reviewer 0 / NULL / 75 / 60 / 100 precedence | T07/T09 | Decision-table cases, exact support threshold boundary | PASS — Real 0/NULL/75/60/100 outcomes |
+| Python support parity, one pass, no stored L | T07 | Common deterministic fixture outputs and schema inspection | PASS — 20 cohorts, 1,253 oracle results; max error 1.11e-16 |
+| Final-grade-100 ballot filter, no z-scores | T08/T09/T13 | Override/differential tests and live-call reference scan | PASS — Rare reversed overridden ballot included; old paths absent |
+| Common shift, default/configured T, no shift for direct grades | T08/T09 | Numerical tests and persistence comparison | PASS — 85→90 and configured 85→92; no accumulated shift |
+| UTC+8 independent of host/browser timezone | T02/T05/T12 | Boundary clock tests and timestamp/CSV round trip | PASS — EST container; API/browser/CSV +08:00 and boundary tests |
+| No-class reviewer protection; roll-call 100 | T06/T09/T11 | API/workflow/UI walkthrough | PASS — Real roll call and both no-class branches |
+| Administrator-accessible workflow error logs; Chinese or English diagnostics | T09/T10/T12/T14/T15 | Configured UTF-8 file capture, host/container access, context/redaction and rollback checks | PASS — Packaged failure, full rollback, sanitized persisted log and recovery |
+| Traditional Chinese and Taiwanese UI wording, including accessible labels | T11/T15; existing-component follow-up complete | Locale/text review, frontend build and lint | PASS — Packaged desktop/mobile locale and accessible labels inspected |
+| Nullable exports and correct CSV quoting | T12 | Parsed export fixtures | PASS — 35 runtime exports plus all CSV edge integration cases |
+| Revised TA order and annual empty-schema operation | T14/T15 | Executed runbook and packaged startup evidence | PASS — Fresh target and manual workflow followed across simulated weeks |
 
 ### Website language follow-up — 2026-12-13
 
@@ -877,8 +880,8 @@ Semester-year follow-up: restored the NCU acronym and replaced the fixed 2025 he
 
 Added rule 17, implementation/verification responsibilities in T09/T10/T12, administrator instructions in T14 and packaged acceptance in T15. This is a plan-only update; logging code and private configuration are unchanged, and T06 remains unstarted.
 
-## 7. Planning deliverable and next action
+## 7. Completion status
 
-T01 planning and T02–T14 are complete. Persistence, canonical backend APIs, attendance/qualification, calculators, grading, logging, UI, exports, cleaned tooling and the revised TA manual/runnable examples are recorded above with verification evidence. The three authoritative requirement documents and private configuration remain unchanged. T15 release-level acceptance remains pending and has not started.
+T01–T15 are complete. The implemented system and revised TA manual passed the recorded release-level acceptance walkthrough, regression checks, formula parity, packaged UI/API/export and failure/rollback/logging verification. The three authoritative requirement documents, private configuration and original Python reference remain unchanged.
 
-Next task, only when authorized: T15 release-level acceptance walkthrough and evidence. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+No production deployment was performed. The local packaged artifacts and acceptance evidence are available for review; no further implementation task is pending in this plan.
