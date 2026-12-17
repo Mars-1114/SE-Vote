@@ -129,4 +129,4 @@ integration test creates its own t12_exports schema and writes test files under
 target/t12-exports-* and logs under target/t12-export-logs. Never point these
 tests at a shared or production database. T13 now provides the
 sevote.build-directory property and optional frontend packaging profile; private YAML
-is unchanged. The revised end-to-end TA manual remains T14.
+is unchanged. The revised [TA manual](../README.md) covers delivery and runnable examples.

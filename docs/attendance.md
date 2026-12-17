@@ -104,7 +104,7 @@ machine has been introduced.
 The old GET /api/form-processing/participant/{week},
 GET /api/presenter/participant/{week} and POST /api/presenter/participants handlers
 are removed. Remaining old registration/grading/export callers await later tasks.
-The complete TA manual revision remains T14.
+The revised [TA manual](../README.md) includes the supported procedure and runnable examples.
 
 ## Verification
 

@@ -261,5 +261,5 @@ explicit IMAGE_REPOSITORY pointing to your authorized registry/repository.
 They publish only when intentionally invoked; T13 verification does not push or
 deploy anything.
 
-The full revised TA procedure remains T14. No grading rule, database schema or
+The [TA manual](../README.md) supplies the revised operator procedure and runnable examples. No grading rule, database schema or
 private application.yaml is changed by this cleanup.

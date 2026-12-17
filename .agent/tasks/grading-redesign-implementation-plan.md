@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01 planning and T02–T13 implementation complete. T14–T15 have not started.
+Status: T01 planning and T02–T14 complete. T15 has not started.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -815,7 +815,7 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 ### T13 — Remove superseded grading/storage paths and align development tooling
 
-- **Status:** Complete on 2026-12-16. Obsolete layers, adapters, statistical helper, mock tooling and fixtures are removed. Canonical wiring, clock metadata, local proxy, combined packaging, image runtime configuration and SPA routing are verified. Private YAML unchanged; T14 has not started.
+- **Status:** Complete on 2026-12-16. Obsolete layers, adapters, statistical helper, mock tooling and fixtures are removed. Canonical wiring, clock metadata, local proxy, combined packaging, image runtime configuration and SPA routing are verified. Private YAML unchanged; at that checkpoint T14 had not started.
 - **Evidence:** [T13 verification](t13-verification.md): complete Windows build, 11 frontend tests/lint/type-checked build, 131 backend unit + 176 PostgreSQL integration cases, Linux image build/unit checks, shell syntax checks, host/image artifact scans and actual packaged HTTP/browser/proxy/export checks passed. [Development guide](../../docs/development.md) describes supported tooling and external configuration.
 
 - **Scope:** After callers move, remove old z-score state/GradeHelper usages, per-presenter reviewer grade APIs/models, score-record entities/repositories/importers and unused abstract/mock wiring. Adapt or retire `apps/mock-server` and old fixtures to match the supported dev flow. Keep only genuinely used dependencies. Update scripts/Docker to package the new frontend/backend through the checks established in T02; update deployment configuration references and ports.
@@ -824,6 +824,9 @@ Verification retained the isolated Maven build directory target/t10-verification
 - **Verification:** Static reference scan plus backend compile/test/package and frontend build; application context smoke check with fresh PostgreSQL. Build the image using supported toolchains and external configuration. Verify that packaged app serves the SPA routes and calls its intended API; no testing against the hardcoded remote proxy.
 
 ### T14 — Revise the TA manual and runnable API examples
+
+- **Status:** Complete on 2026-12-16. README now supplies the revised Traditional Chinese TA procedure, configuration/startup/annual setup, canonical API examples, grades/leave/override restrictions, CSV delivery and host/container log guidance. Application code and private YAML unchanged; T15 has not started.
+- **Evidence:** [T14 verification](t14-verification.md): all 32 documented API request patterns exercised through 560 real HTTP requests across four fresh fictional-data workflows; 20 CSV exports parsed/compared; logs and secret omission checked; 20 README PowerShell blocks, runnable scripts and local links checked. [Runnable examples](../../docs/examples/verify-ta-examples.ps1) use the shared [request helper](../../docs/examples/ta-api.ps1).
 
 - **Scope:** Rewrite the affected README/runbook sections in the existing TA-oriented style. Document fresh-schema startup, Java/Node prerequisites, DB port, config including formula parameters/UTC+8, student/reviewer import/default password, schedule maximum, presenter absence before class, mode selection, submit/conclude order, repeat-safe attendance, grade precedence, leave approval deadline, override consequences, export format and annual reset procedure. Link the three authoritative specifications; remove instructions to grade before attendance or delete disqualified reviewers.
 - **Dependencies:** T01 decisions and stable T10/T12/T13 contracts. Draft alongside earlier increments; finalize after endpoints work.
@@ -876,6 +879,6 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 ## 7. Planning deliverable and next action
 
-T01 planning and T02–T13 implementation are complete. Persistence, canonical backend APIs, attendance/qualification, pure calculators, transactional weekly grading, operational logging, best/worst and roll-call UI, CSV exports and cleaned development/packaging paths are recorded above with verification evidence. The three authoritative requirement documents, README TA manual and private configuration remain unchanged. T14 revised TA manual and T15 release acceptance remain pending.
+T01 planning and T02–T14 are complete. Persistence, canonical backend APIs, attendance/qualification, calculators, grading, logging, UI, exports, cleaned tooling and the revised TA manual/runnable examples are recorded above with verification evidence. The three authoritative requirement documents and private configuration remain unchanged. T15 release-level acceptance remains pending and has not started.
 
-Next task, only when authorized: T14 revision of the TA manual and runnable API examples. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.
+Next task, only when authorized: T15 release-level acceptance walkthrough and evidence. The plan remains in `.agent/tasks/` as requested; do not change `.gitignore` or staging merely to publish it.

@@ -104,7 +104,7 @@ no-class presenter-only recalculations apply direct grades without reviewer supp
 
 ## Required TA procedure (confirmed C3/C4)
 
-The complete TA manual rewrite remains T14. These restrictions already apply:
+The [TA manual](../README.md) provides runnable examples. These confirmed restrictions apply:
 
 - Register roster/schedule and mark presenter absence before reviewers submit.
 - Finish submissions/replacements before concluding the class. Repeated full

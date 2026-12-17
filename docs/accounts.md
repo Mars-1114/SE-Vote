@@ -4,8 +4,7 @@ These endpoints use the new Student and Reviewer repositories. Initialize the
 [fresh schema](database-schema.md) before starting the backend. The [weekly context and submission APIs](weekly-ballots.md) are available in T05.
 T06 supplies [attendance and qualification services](attendance.md), and T10
 completes the [backend API](backend-api.md). T11 integrates the account/voting UI;
-T12 supplies [CSV exports](exports.md), and T13 removes the legacy adapters. This guide supplements the
-old TA manual until T14.
+T12 supplies [CSV exports](exports.md), and T13 removes the legacy adapters. See the [TA manual](../README.md) for the supported operator sequence and runnable examples.
 
 ## Authentication and permissions
 
@@ -101,7 +100,7 @@ and every profile field; neither changes the configured admin password.
 
 Client errors use this envelope, with an empty details array when inapplicable:
 
-    {"error":{"code":"DUPLICATE_STUDENT","message":"Student already exists.","details":[{"row":3,"field":"studentId","reason":"student already exists"}]}}
+    {"error":{"code":"DUPLICATE_STUDENT","message":"學號重複，名單未匯入。","details":[{"row":3,"field":"studentId","reason":"學號重複。"}]}}
 
 Typical codes: 400 INVALID_REQUEST/INVALID_CSV, 401 UNAUTHENTICATED,
 403 FORBIDDEN, 404 NOT_FOUND, and 409 DUPLICATE_STUDENT/STUDENT_IN_USE.

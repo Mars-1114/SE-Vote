@@ -5,7 +5,7 @@ T11 integrates the best/worst and roll-call frontend. T06 adds [attendance and q
 including presenter absence APIs and internal attendance/leave services. T09/T10
 now provide grading orchestration and [administrative APIs](backend-api.md),
 including registration and grade-aware conclusion/leave. The complete revised
-TA manual remains T14; T13 removes the obsolete internal paths.
+[TA manual](../README.md) provides the runnable procedure; T13 removes the obsolete internal paths.
 
 See [accounts.md](accounts.md) for login and bearer tokens, and
 [database-schema.md](database-schema.md) for fresh database initialization.

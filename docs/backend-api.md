@@ -2,8 +2,8 @@
 
 T10 exposes the weekly administrative workflows on the T03 repositories and T09
 transactional service boundary. T11 provides the student best/worst and roll-call
-frontend; T12 implements [weekly CSV exports](exports.md). The old UI/manual request examples below README's current-version
-notice do not apply to these endpoints. Private application.yaml is unchanged.
+frontend; T12 implements [weekly CSV exports](exports.md). The [TA manual](../README.md) now documents the supported procedure and
+runnable examples. Private application.yaml is unchanged.
 
 All paths start with /api. JSON uses camelCase, string IDs, actual JSON booleans,
 positive integer weeks/orders and no trailing slash. Path week and JWT reviewer
