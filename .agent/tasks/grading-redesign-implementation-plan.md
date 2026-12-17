@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01–T15 complete. Release acceptance passed on 2026-12-17; no production deployment performed.
+Status: T01–T15 complete. Release acceptance passed on 2026-12-17; T16 (capacity/stress acceptance for up to 200 reviewers) is pending. No production deployment performed.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -41,6 +41,8 @@ Confirmed conversation decisions supplement those documents:
 16. All website user-facing text must use Traditional Chinese with Taiwanese wording (zh-Hant-TW), including headings, navigation, buttons, form labels, validation/error messages, dialogs, tooltips, accessibility labels and UI-library defaults. Use Taiwan terms such as「軟體」「資訊」「登入」「回饋」「重設密碼」「送出」; avoid Simplified Chinese and Mainland Chinese terminology such as「軟件」「信息」「登錄」「反饋」. Set the document language to zh-Hant-TW. Proper names/acronyms (e.g. NCU, ISSLAB), A/B/C rating symbols, student data and technical API/CSV identifiers may retain their canonical form. Map API error codes to localized user-facing messages rather than rendering raw English backend messages. This rule also applies to all future/replaced components.
 
 17. Record errors during website activities and backend workflows in persisted UTF-8 backend log files at a configurable location that administrators can inspect on their machine; document host access for both direct and container deployments. Log messages may be Chinese or English (the Traditional Chinese/Taiwan wording rule applies to the website interface). Cover account/authentication/roster, context/submission, registration/attendance/leave, conclusion/grading/overrides/recalculation and exports as implemented. Include UTC+08:00 timestamp, severity, operation/route, authenticated actor when available, applicable week/record identifiers, error code/result and diagnostic cause. Unexpected failures require safe exception/stack information, not only HTTP status; distinguish expected request rejections from system failures. Exclude passwords, hashes, bearer tokens, secret configuration and raw request bodies/comments; sanitize exception details and token-bearing URLs. Client errors stay localized/sanitized. Logging must preserve rollback and does not introduce an admin dashboard, database log table or workflow state.
+
+18. Support a class of up to 200 reviewers, including 200 concurrently active reviewer sessions and a synchronized submission burst. Verify responsiveness, successful saves, grading/export correctness and recovery under that load in T16. This capacity requirement does not change the >50 eligible-reviewer formula assumption or any attendance/grading policy. T15's sequential API walkthrough is not evidence of 200-reviewer concurrency.
 
 Out of scope: final semester attendance averages, an admin dashboard, historical data migration, new late-submission/appeal policies, and proving the threshold experiment's research claims. Existing account pages and the 200-character optional comment remain unless a requirement says otherwise.
 
@@ -506,6 +508,7 @@ Each increment below is a review boundary. Intermediate commits must compile wit
 | F: student form | T11 | Best/worst voting and comment-only roll call |
 | G: exports and old-path removal | T12, T13 | New weekly exports and one authoritative calculation path |
 | H: operating procedure and release evidence | T14, T15 | Revised manual and verified fresh-system walkthrough |
+| I: capacity and stress acceptance | T16 | Measured responsiveness and correctness for up to 200 concurrent reviewers |
 
 ## 5. Ordered task list
 
@@ -847,9 +850,19 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 - **Operational logging acceptance:** Trigger a representative workflow failure in the packaged host/container walkthrough. Confirm persisted logs remain accessible from the administrator's machine after the request ends, contain useful diagnostics, redact secrets and agree with the manual; confirm transaction rollback.
 
+### T16 — Verify capacity and stress behavior for up to 200 reviewers
+
+- **Status:** Pending; requirement added on 2026-12-17. No stress test has been run or passed by this planning update.
+- **Scope:** Add a repeatable load-test harness and release acceptance evidence for the packaged frontend/backend with isolated PostgreSQL and 200 synthetic reviewer accounts. Cover login, weekly context, first submission, replacement/retry, draft restoration, roll-call comments, weekly conclusion, presenter-only recalculation and all five exports. Keep private `application.yaml` unchanged; use a separate synthetic configuration and disposable database. Performance fixes, if required, must preserve existing contracts and grading rules.
+- **Dependencies:** T01–T15 complete; a documented representative deployment environment, resource limits and load-generator setup. Record CPU, memory, JVM/database/pool settings, software versions and network placement so results are reproducible. Report load-generator saturation separately from server capacity.
+- **Workload:** Stage concurrent active sessions at 50, 100 and 200; use fixtures with >50 eligible voting reviewers and each of 2, 3 and 4 participating presenters. At 200, separately exercise a login surge, context reads and a synchronized first-save burst (all 200 requests launched within one second), followed by updates/retries. Run a 15-minute mixed read/save soak at 200 sessions, and a 200-reviewer roll-call scenario. Each session has its own authenticated identity. Use realistic comments within the existing limit and seeded ballots with independently computed expected results. Reuse representative browser checks for visible loading, successful save and restored data while the API load runs; 200 API sessions alone do not verify browser rendering.
+- **Acceptance criteria — responsiveness:** Initial planning targets, rather than previously agreed service-level guarantees: p95 <= 2 seconds and p99 <= 5 seconds for context and submission requests; p95 <= 5 seconds and p99 <= 10 seconds for login. Measure end-to-end latency, including queues, across all scheduled requests; timeouts/failures cannot be dropped from the report. Each conclusion, presenter recalculation and individual export must complete within 10 seconds for the 200-reviewer fixture. Report endpoint/scenario sample counts, throughput, p50/p95/p99/max, timeouts and error rates separately; do not hide the submission burst in aggregate averages. Record any proposed target revision explicitly before treating acceptance as passed.
+- **Acceptance criteria — correctness and stability:** Zero unexpected HTTP errors, timeouts, deadlocks or connection exhaustion in valid workloads; no lost acknowledged saves, duplicate reviewer/week rows or cross-user data. Deliberate invalid-request checks report expected 4xx separately. Reconcile every acknowledged final submission with persisted/read-back data; verify attendance, qualification, NULL/direct grades, support values and presenter grades against independent expected results. Parse all exports and compare exact rows/precision/NULL handling. Monitor CPU, memory/GC, database connections and logs through the soak and a five-minute recovery observation; no crashes, leaks indicated by continued growth under steady load, stuck requests or restart needed. After the peak, repeat ordinary save/read operations and confirm the context/save latency targets still pass.
+- **Verification:** Run the harness against the packaged application, recording reproducible commands, seed, actual achieved concurrency, per-scenario assertions, resource time series and sanitized results in a T16 report. Follow TA sequencing: finish submissions before conclusion, apply eligible overrides only afterward, then use presenter-only recalculation and exports. Verify that 200-row grading includes only final-grade-100 ballots and preserves existing absence/leave rules; no new fallback or workflow-state policy. Run focused regressions for any fixes, then rerun affected load scenarios. Mark T16 complete only when the documented targets and correctness checks pass; retain failures/limitations honestly. No production load or deployment is implied.
+
 ## 6. Cross-increment acceptance matrix
 
-| Requirement | Owner tasks | Evidence | T15 acceptance |
+| Requirement | Owner tasks | Evidence | Acceptance status |
 | --- | --- | --- | --- |
 | Seven tables, composite keys, integer weeks, no L/counter | T03/T13 | Fresh PostgreSQL schema metadata and repository tests | PASS — Seven-table suite and final runtime metadata |
 | Roster/reviewer identity and hashed default/reset password | T04 | Import and authentication tests | PASS — Roster/password suite; 64 reviewers retained |
@@ -866,6 +879,7 @@ Verification retained the isolated Maven build directory target/t10-verification
 | Traditional Chinese and Taiwanese UI wording, including accessible labels | T11/T15; existing-component follow-up complete | Locale/text review, frontend build and lint | PASS — Packaged desktop/mobile locale and accessible labels inspected |
 | Nullable exports and correct CSV quoting | T12 | Parsed export fixtures | PASS — 35 runtime exports plus all CSV edge integration cases |
 | Revised TA order and annual empty-schema operation | T14/T15 | Executed runbook and packaged startup evidence | PASS — Fresh target and manual workflow followed across simulated weeks |
+| Up to 200 concurrent reviewers, submission burst and sustained load | T16 | Reproducible load harness, latency/resource report, data/formula/export reconciliation | PENDING — New requirement; not covered by T15's sequential walkthrough |
 
 ### Website language follow-up — 2026-12-13
 
@@ -884,4 +898,4 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 T01–T15 are complete. The implemented system and revised TA manual passed the recorded release-level acceptance walkthrough, regression checks, formula parity, packaged UI/API/export and failure/rollback/logging verification. The three authoritative requirement documents, private configuration and original Python reference remain unchanged.
 
-No production deployment was performed. The local packaged artifacts and acceptance evidence are available for review; no further implementation task is pending in this plan.
+No production deployment was performed. The local packaged artifacts and acceptance evidence are available for review. T16 is pending for the newly added 200-reviewer capacity requirement; the existing T15 pass does not claim stress-test acceptance. This update changes the plan only, with no application code or private configuration changes.
