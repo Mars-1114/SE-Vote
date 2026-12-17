@@ -1,6 +1,6 @@
 # Grading redesign: implementation plan and ordered tasks
 
-Status: T01–T15 complete. Release acceptance passed on 2026-12-17; T16 (capacity/stress acceptance for up to 200 reviewers) is pending. No production deployment performed.
+Status: T01–T16 complete. Release and 200-reviewer capacity acceptance passed on 2026-12-17 on the recorded test environment; no production deployment performed.
 
 Prepared against the working tree on 2026-12-08. Existing edits to `.gitignore` and the grading documents are user changes and must be preserved.
 
@@ -852,7 +852,8 @@ Verification retained the isolated Maven build directory target/t10-verification
 
 ### T16 — Verify capacity and stress behavior for up to 200 reviewers
 
-- **Status:** Pending; requirement added on 2026-12-17. No stress test has been run or passed by this planning update.
+- **Status:** Complete on 2026-12-17. All original latency/correctness targets passed on the recorded 8-CPU/2-GiB application and 2-CPU/1-GiB database limits. No application change or private configuration change was required; no production deployment performed.
+- **Evidence:** [T16 verification](t16-verification.md), [structured results and artifact hashes](t16-acceptance-results.json), [environment lifecycle](t16-environment.ps1), [load harness](t16-stress.mjs) and [independent verifier](t16-verify.py). 65,786 scripted requests, a 15-minute 200-session soak, five-minute recovery, 35 parsed exports, four 200-reviewer Python-reference cohorts and 3,614 independent checks passed. First-save burst p95 336.5 ms; login surge p95 2,429.7 ms; steady-load save p95 32.5 ms; zero unexpected errors/timeouts. Temporary owned containers/network/tokens were removed; logs, snapshots and timings retained.
 - **Scope:** Add a repeatable load-test harness and release acceptance evidence for the packaged frontend/backend with isolated PostgreSQL and 200 synthetic reviewer accounts. Cover login, weekly context, first submission, replacement/retry, draft restoration, roll-call comments, weekly conclusion, presenter-only recalculation and all five exports. Keep private `application.yaml` unchanged; use a separate synthetic configuration and disposable database. Performance fixes, if required, must preserve existing contracts and grading rules.
 - **Dependencies:** T01–T15 complete; a documented representative deployment environment, resource limits and load-generator setup. Record CPU, memory, JVM/database/pool settings, software versions and network placement so results are reproducible. Report load-generator saturation separately from server capacity.
 - **Workload:** Stage concurrent active sessions at 50, 100 and 200; use fixtures with >50 eligible voting reviewers and each of 2, 3 and 4 participating presenters. At 200, separately exercise a login surge, context reads and a synchronized first-save burst (all 200 requests launched within one second), followed by updates/retries. Run a 15-minute mixed read/save soak at 200 sessions, and a 200-reviewer roll-call scenario. Each session has its own authenticated identity. Use realistic comments within the existing limit and seeded ballots with independently computed expected results. Reuse representative browser checks for visible loading, successful save and restored data while the API load runs; 200 API sessions alone do not verify browser rendering.
@@ -879,7 +880,7 @@ Verification retained the isolated Maven build directory target/t10-verification
 | Traditional Chinese and Taiwanese UI wording, including accessible labels | T11/T15; existing-component follow-up complete | Locale/text review, frontend build and lint | PASS — Packaged desktop/mobile locale and accessible labels inspected |
 | Nullable exports and correct CSV quoting | T12 | Parsed export fixtures | PASS — 35 runtime exports plus all CSV edge integration cases |
 | Revised TA order and annual empty-schema operation | T14/T15 | Executed runbook and packaged startup evidence | PASS — Fresh target and manual workflow followed across simulated weeks |
-| Up to 200 concurrent reviewers, submission burst and sustained load | T16 | Reproducible load harness, latency/resource report, data/formula/export reconciliation | PENDING — New requirement; not covered by T15's sequential walkthrough |
+| Up to 200 concurrent reviewers, submission burst and sustained load | T16 | Reproducible load harness, latency/resource report, data/formula/export reconciliation | PASS — 50/100/200 stages, synchronized burst, 15-minute soak, five-minute recovery, real browser and full data reconciliation; measured independently of T15 |
 
 ### Website language follow-up — 2026-12-13
 
@@ -896,6 +897,6 @@ Added rule 17, implementation/verification responsibilities in T09/T10/T12, admi
 
 ## 7. Completion status
 
-T01–T15 are complete. The implemented system and revised TA manual passed the recorded release-level acceptance walkthrough, regression checks, formula parity, packaged UI/API/export and failure/rollback/logging verification. The three authoritative requirement documents, private configuration and original Python reference remain unchanged.
+T01–T16 are complete. The implemented system and revised TA manual passed the recorded release-level acceptance walkthrough, regression checks, formula parity, packaged UI/API/export and failure/rollback/logging verification. The added 200-reviewer capacity requirement passed its separate measured bursts, sustained-load/recovery and correctness checks on the documented resources. The three authoritative requirement documents, private configuration and original Python reference remain unchanged.
 
-No production deployment was performed. The local packaged artifacts and acceptance evidence are available for review. T16 is pending for the newly added 200-reviewer capacity requirement; the existing T15 pass does not claim stress-test acceptance. This update changes the plan only, with no application code or private configuration changes.
+No production deployment was performed. The local packaged artifacts and acceptance evidence are available for review; no further task is pending in this plan. T16 adds repeatable test tools and evidence, with no application code change. Capacity results are specific to the recorded hardware/workload and do not claim production WAN or smaller-host performance.
