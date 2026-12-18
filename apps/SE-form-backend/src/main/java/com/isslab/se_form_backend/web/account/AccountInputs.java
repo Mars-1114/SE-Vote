@@ -51,12 +51,11 @@ public final class AccountInputs {
         return value;
     }
 
-    public static String newPassword(String password) {
-        nonblank(password, "newPassword");
-        if (password.length() < 6) throw AccountProblem.invalid("newPassword", "must contain at least 6 characters");
+    public static void newPassword(String password, String field) {
+        nonblank(password, field);
+        if (password.length() < 6) throw AccountProblem.invalid(field, "must contain at least 6 characters");
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw AccountProblem.invalid("newPassword", "exceeds BCrypt's 72-byte limit");
+            throw AccountProblem.invalid(field, "exceeds BCrypt's 72-byte limit");
         }
-        return password;
     }
 }

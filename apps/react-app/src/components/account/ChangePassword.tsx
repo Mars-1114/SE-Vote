@@ -16,7 +16,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
-import {FormHelperText} from "@mui/material";
+import {Alert, FormHelperText} from "@mui/material";
 
 import {ROUTES} from "../../constants/routes.ts";
 import {useNavigate} from "react-router-dom";
@@ -59,7 +59,9 @@ export default function ChangePassword() {
                 '/api/password/change',
                 { oldPassword, newPassword },
             );
-            alert('密碼修改成功');
+            logout();
+            alert('密碼修改成功，請使用新密碼重新登入。');
+            navigate(ROUTES.SIGN_IN, { replace: true });
         } catch (err) {
             alert(apiError(err));
         }
@@ -67,7 +69,7 @@ export default function ChangePassword() {
 
     const navigate = useNavigate();
 
-    const { logout } = useAuth();
+    const { logout, mustChangePassword } = useAuth();
 
     return (
         <>
@@ -82,13 +84,13 @@ export default function ChangePassword() {
                 spacing={1}
                 direction="row"
             >
-                <Button
+                {!mustChangePassword && <Button
                     variant="text"
                     color="primary"
                     onClick={() => navigate(ROUTES.FORM)}
                 >
                     表單
-                </Button>
+                </Button>}
                 <Button
                     variant="text"
                     color="primary"
@@ -126,6 +128,7 @@ export default function ChangePassword() {
                         >
                             修改密碼
                         </Typography>
+                        {mustChangePassword && <Alert severity="info">請先更改初始或重設後的密碼，再重新登入投票。</Alert>}
                         <Box
                             component="form"
                             onSubmit={handleSubmit}

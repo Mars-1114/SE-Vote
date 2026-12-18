@@ -72,8 +72,18 @@ container. The fresh SQL script is not automatically rerun at every app startup.
   an instant. The entity exposes it at fixed +08:00 and truncates to whole seconds
   before writes, independent of the database/session/JVM timezone. No extra
   timezone column is created. Grade/support values are not rounded in storage.
-- Database foreign keys enforce referential identity; imports and services in
-  later tasks enforce the student role rules and four-presenter registration cap.
+- Database foreign keys enforce referential identity. The
+  [account](accounts.md) and [weekly admin](backend-api.md) services enforce
+  student role rules and the four-presenter registration cap.
+
+## Updating a T16 database
+
+For an existing database, back it up and confirm the target database and schema.
+Apply [the T17 credentials update](../apps/SE-form-backend/src/main/resources/db/t17-reviewer-credentials.sql)
+before starting the updated app. The transaction adds the password-change flag
+and credential version to Reviewer. Existing reviewers sign in with their
+current password and change it once. Earlier reviewer JWTs require a fresh
+login. New installations get both columns from the fresh schema automatically.
 
 ## Canonical application boundary (T13)
 

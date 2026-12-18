@@ -64,8 +64,9 @@ For a class that takes place, the service:
 3. Inserts a missing unexcused Absence for each reviewer without a submission,
    preserving every existing row and approved leave. Disqualified reviewers stay
    in the roster and are included in this detection.
-4. Counts each reviewer's unexcused absences with week <= the processed week and
-   sets isQualified to whether that count is less than two.
+4. Counts each reviewer's unexcused absences through the processed week for
+   that week's grade. The persistent `Reviewer.isQualified` uses the count
+   through the later of the processed week and the latest graded reviewer week.
 5. Returns the derived mode, newly inserted reviewer-absence count, qualification
    and same-week absence record for each reviewer. A present reviewer with only
    past absences has no current absence record in that result.
@@ -83,8 +84,10 @@ revokes leave. Concurrent passes serialize and report only their own new inserts
 
 AttendanceService.approveLeave(studentId, week) requires an existing same-week
 Absence, returning 404 otherwise. It sets leave=true; there is no leave-revocation
-operation. For a reviewer, it recounts unexcused absences through that week and
-updates qualification. Qualification is restored only when fewer than two remain.
+operation. For a reviewer, the response describes qualification through that
+week. Live qualification also accounts for any later graded week. Live
+qualification is restored only when fewer than two unexcused absences remain
+within that period.
 For a presenter, its returned reviewer qualification is null and the absence
 continues to exclude that presenter from participation.
 
@@ -103,7 +106,8 @@ machine has been introduced.
 
 The old GET /api/form-processing/participant/{week},
 GET /api/presenter/participant/{week} and POST /api/presenter/participants handlers
-are removed. Remaining old registration/grading/export callers await later tasks.
+are removed. Use the [weekly admin API](backend-api.md) for schedule and grading
+operations and the [weekly export API](exports.md) for CSV exports.
 The revised [TA manual](../README.md) includes the supported procedure and runnable examples.
 
 ## Verification

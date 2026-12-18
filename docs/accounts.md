@@ -12,15 +12,21 @@ POST /api/auth/login accepts a JSON object:
 
     {"username":"115502001","password":"000000"}
 
-A successful response is 200 with {"token":"<JWT>"}. Include that token in the
+A successful response is 200 with `{"token":"<JWT>","mustChangePassword":true}`
+for a reviewer using an initial or temporary password. Other successful logins
+return `mustChangePassword:false`. Include the token in the
 Authorization header as Bearer <JWT> for authenticated requests. The configured
 administrator uses the same login route and does not require a Student record.
 Only daytime students (classType=true) with a Reviewer record can log in as users.
 Disqualified reviewers can still log in, read their account and change passwords.
 T05 rechecks current qualification on every ballot submission.
+With `mustChangePassword:true`, the token permits only account identity and
+password change on authenticated routes. After changing the password, sign in
+again for a regular token.
 
 GET /api/auth/me returns username, roles, studentId, name, classType and
-isQualified. Reviewer roles contain USER; admin roles contain ADMIN and USER.
+isQualified and mustChangePassword. Reviewer roles are USER or
+PASSWORD_CHANGE_REQUIRED according to password state. Admin roles contain ADMIN and USER.
 Admin studentId/name/classType/isQualified are literal JSON null. Profiles and
 account responses never contain passwords or hashes.
 
@@ -91,12 +97,16 @@ POST /api/password/change is reviewer-only and accepts:
 
 POST /api/password/reset is admin-only and accepts:
 
-    {"studentId":"00123"}
+    {"studentId":"00123","temporaryPassword":"<TA-issued temporary password>"}
 
 Both return 204 without a body. Change checks the old password. New passwords
 retain the existing six-character minimum and respect BCrypt's 72-byte UTF-8
-limit. Reset restores a newly salted hash of 000000. Both preserve qualification
-and every profile field; neither changes the configured admin password.
+limit. The initial shared value is rejected as a replacement. Before a reset,
+the TA verifies account ownership using the request from the address on the
+roster and provides the temporary password privately. Reset requires another
+password change before voting. Both operations revoke prior reviewer tokens and
+preserve qualification and profile fields. The configured admin password is
+managed separately.
 
 Client errors use this envelope, with an empty details array when inapplicable:
 

@@ -94,6 +94,11 @@ class WeeklyBallotApiIT {
     String otherToken;
     String admin;
 
+    private String reviewerToken(String id) {
+        var versions = jdbc.queryForList("select credential_version from reviewer where reviewer_id=?", java.util.UUID.class, id);
+        return jwt.generateToken(id, versions.isEmpty() ? java.util.UUID.randomUUID() : versions.getFirst());
+    }
+
     @BeforeEach
     void fixtures() {
         assertThat(jdbc.queryForObject("select current_schema()", String.class)).isEqualTo("t05_ballots");
@@ -102,10 +107,10 @@ class WeeklyBallotApiIT {
         student("R01", true);
         student("R02", true);
         String hash = encoder.encode("000000");
-        jdbc.update("insert into reviewer(reviewer_id,password_hashed,is_qualified) values (?, ?, true)", "R01", hash);
-        jdbc.update("insert into reviewer(reviewer_id,password_hashed,is_qualified) values (?, ?, true)", "R02", hash);
-        token = jwt.generateToken("R01");
-        otherToken = jwt.generateToken("R02");
+        jdbc.update("insert into reviewer(reviewer_id,password_hashed,is_qualified,must_change_password) values (?, ?, true, false)", "R01", hash);
+        jdbc.update("insert into reviewer(reviewer_id,password_hashed,is_qualified,must_change_password) values (?, ?, true, false)", "R02", hash);
+        token = reviewerToken("R01");
+        otherToken = reviewerToken("R02");
         admin = jwt.generateAdminToken("t05-admin");
     }
 
@@ -354,14 +359,16 @@ class WeeklyBallotApiIT {
     void requiresActualReviewerAndRejectsAdminEvenWithUserAuthority() throws Exception {
         schedule(14, 2);
         student("IN_SERVICE", false);
-        for (String bearer : java.util.List.of(admin, jwt.generateToken("missing"), jwt.generateToken("IN_SERVICE"))) {
-            context(14, bearer).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
-            putBallot("14", bearer, body("P01", "P02", "")).andExpect(status().isForbidden());
+        context(14, admin).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
+        putBallot("14", admin, body("P01", "P02", "")).andExpect(status().isForbidden());
+        for (String bearer : java.util.List.of(reviewerToken("missing"), reviewerToken("IN_SERVICE"))) {
+            context(14, bearer).andExpect(status().isUnauthorized());
+            putBallot("14", bearer, body("P01", "P02", "")).andExpect(status().isUnauthorized());
         }
         // Even a wrongly created Reviewer row must not turn an in-service student into a ballot identity.
-        jdbc.update("insert into reviewer(reviewer_id,password_hashed) values ('IN_SERVICE','synthetic-test-hash')");
-        context(14, jwt.generateToken("IN_SERVICE")).andExpect(status().isForbidden());
-        putBallot("14", jwt.generateToken("IN_SERVICE"), body("P01", "P02", "")).andExpect(status().isForbidden());
+        jdbc.update("insert into reviewer(reviewer_id,password_hashed,must_change_password) values ('IN_SERVICE','synthetic-test-hash',false)");
+        context(14, reviewerToken("IN_SERVICE")).andExpect(status().isForbidden());
+        putBallot("14", reviewerToken("IN_SERVICE"), body("P01", "P02", "")).andExpect(status().isForbidden());
         assertThat(submissions.count()).isZero();
     }
 

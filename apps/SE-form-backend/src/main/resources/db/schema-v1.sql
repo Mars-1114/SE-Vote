@@ -34,6 +34,8 @@ CREATE TABLE presenter (
 CREATE TABLE reviewer (
     reviewer_id varchar(255) PRIMARY KEY,
     password_hashed varchar(255) NOT NULL,
+    must_change_password boolean NOT NULL DEFAULT true,
+    credential_version uuid NOT NULL DEFAULT gen_random_uuid(),
     is_qualified boolean NOT NULL DEFAULT true,
     CONSTRAINT fk_reviewer_student FOREIGN KEY (reviewer_id) REFERENCES student(student_id)
 );

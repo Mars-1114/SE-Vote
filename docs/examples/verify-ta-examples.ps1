@@ -46,8 +46,11 @@ $null = Invoke-TaApi -Session $reviewer -Method POST -Path '/api/password/change
     oldPassword='000000'; newPassword='t14-demo-password'
 }
 $null = Open-TaSession -BaseUri $BaseUri -Credential (Demo-Credential '00123' 't14-demo-password')
-$null = Invoke-TaApi -Session $ta -Method POST -Path '/api/password/reset' -ExpectedStatus 204 -Body @{ studentId='00123' }
-$null = Open-TaSession -BaseUri $BaseUri -Credential (Demo-Credential '00123')
+$null = Invoke-TaApi -Session $ta -Method POST -Path '/api/password/reset' -ExpectedStatus 204 -Body @{
+    studentId='00123'; temporaryPassword='t17-demo-temporary'
+}
+$reset = Open-TaSession -BaseUri $BaseUri -Credential (Demo-Credential '00123' 't17-demo-temporary')
+Assert-Example $reset.MustChangePassword '重設後須更改密碼'
 $null = Invoke-TaApi -Session $ta -Method DELETE -Path '/api/students/00123' -ExpectedStatus 204
 $badLogin = Invoke-TaApi -BaseUri $BaseUri -Method POST -Path '/api/auth/login' -ExpectedStatus 401 -Body @{
     username='missing-t14-reviewer'; password='t14-wrong-password'
@@ -66,7 +69,14 @@ $null = Invoke-TaApi -Session $ta -Method GET -Path '/api/students/115502001'
 $sessions = @{}
 function Reviewer-Session([int]$Index) {
     $id = '115502{0:000}' -f $Index
-    if (-not $sessions.ContainsKey($id)) { $sessions[$id] = Open-TaSession -BaseUri $BaseUri -Credential (Demo-Credential $id) }
+    if (-not $sessions.ContainsKey($id)) {
+        $initial = Open-TaSession -BaseUri $BaseUri -Credential (Demo-Credential $id)
+        $password = "t17-synthetic-reviewer-$id"
+        $null = Invoke-TaApi -Session $initial -Method POST -Path '/api/password/change' -ExpectedStatus 204 -Body @{
+            oldPassword='000000'; newPassword=$password
+        }
+        $sessions[$id] = Open-TaSession -BaseUri $BaseUri -Credential (Demo-Credential $id $password)
+    }
     return $sessions[$id]
 }
 $historyWeek = $Week - 1
@@ -156,9 +166,18 @@ if ($mode -eq 'NO_CLASS') {
     $leave = Invoke-TaApi -Session $ta -Method PUT -Path "/api/weeks/$Week/absences/115502063/leave" -Body @{ leave=$true }
     Assert-Example ($leave.reviewer.isQualified -eq $true -and $leave.reviewer.unexcusedAbsencesThroughWeek -eq 1 -and $null -eq $leave.reviewerGrade.grade) '當週真實缺席核准請假後恢復資格與 NULL 成績'
     $null = Invoke-TaApi -Session $ta -Method PUT -Path "/api/weeks/$Week/absences/115502063/leave" -Body @{ leave=$true }
-    $null = Invoke-TaApi -Session $ta -Method POST -Path '/api/password/reset' -Body @{studentId='115502064'} -ExpectedStatus 204
-    $disqualified = Invoke-TaApi -Session (Reviewer-Session 64) -Method GET -Path '/api/auth/me'
+    $beforeReset = Reviewer-Session 64
+    $null = Invoke-TaApi -Session $ta -Method POST -Path '/api/password/reset' -Body @{
+        studentId='115502064'; temporaryPassword='t17-demo-reviewer-64-temporary'
+    } -ExpectedStatus 204
+    $null = Invoke-TaApi -Session $beforeReset -Method GET -Path '/api/auth/me' -ExpectedStatus 401
+    $afterReset = Open-TaSession -BaseUri $BaseUri -Credential (Demo-Credential '115502064' 't17-demo-reviewer-64-temporary')
+    $disqualified = Invoke-TaApi -Session $afterReset -Method GET -Path '/api/auth/me'
     Assert-Example ($disqualified.isQualified -eq $false) '重設密碼不恢復資格'
+    $null = Invoke-TaApi -Session $afterReset -Method POST -Path '/api/password/change' -ExpectedStatus 204 -Body @{
+        oldPassword='t17-demo-reviewer-64-temporary'; newPassword='t17-demo-reviewer-64-new'
+    }
+    $sessions['115502064'] = Open-TaSession -BaseUri $BaseUri -Credential (Demo-Credential '115502064' 't17-demo-reviewer-64-new')
     $blocked = Invoke-TaApi -Session (Reviewer-Session 64) -Method GET -Path "/api/weeks/$Week/context"
     Assert-Example ($blocked.canSubmit -eq $false) '失格者仍可查詢但不能投票或點名'
     if ($mode -eq 'VOTING') {

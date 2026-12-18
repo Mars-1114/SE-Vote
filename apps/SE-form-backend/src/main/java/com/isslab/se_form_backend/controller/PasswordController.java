@@ -8,6 +8,7 @@ import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/password")
@@ -21,13 +22,13 @@ public class PasswordController {
     }
 
     @PostMapping("/change")
-    @PreAuthorize("hasRole('USER') and !hasRole('ADMIN')")
+    @PreAuthorize("(hasRole('USER') or hasRole('PASSWORD_CHANGE_REQUIRED')) and !hasRole('ADMIN')")
     public ResponseEntity<Void> change(@RequestBody JsonNode body, Authentication auth) {
         AccountInputs.object(body, "oldPassword", "newPassword");
         if (!reviewers.existsById(auth.getName())) {
             throw new AccountProblem(HttpStatus.FORBIDDEN, "FORBIDDEN", "Reviewer account required.");
         }
-        passwords.changePassword(auth.getName(), AccountInputs.string(body, "oldPassword"),
+        passwords.changePassword(auth.getName(), (UUID) auth.getCredentials(), AccountInputs.string(body, "oldPassword"),
                 AccountInputs.string(body, "newPassword"));
         return ResponseEntity.noContent().build();
     }
@@ -35,8 +36,9 @@ public class PasswordController {
     @PostMapping("/reset")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> reset(@RequestBody JsonNode body) {
-        AccountInputs.object(body, "studentId");
-        passwords.resetPassword(AccountInputs.bounded(AccountInputs.string(body, "studentId"), "studentId"));
+        AccountInputs.object(body, "studentId", "temporaryPassword");
+        passwords.resetPassword(AccountInputs.bounded(AccountInputs.string(body, "studentId"), "studentId"),
+                AccountInputs.string(body, "temporaryPassword"));
         return ResponseEntity.noContent().build();
     }
 }

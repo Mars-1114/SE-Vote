@@ -144,7 +144,7 @@ From the repository root:
 
 From apps/SE-form-backend, using the disposable database's generated port:
 
-    .\mvnw.cmd --batch-mode --no-transfer-progress '-Dsevote.build-directory=target/t15-verification' -Ppostgres-tests "-Dtest.database.url=jdbc:postgresql://127.0.0.1:<port>/t15_tests" -Dtest.database.username=t15 -Dtest.database.password=<synthetic-password> clean verify
+    .\mvnw.cmd --batch-mode --no-transfer-progress '-Dsevote.build-directory=target/t15-verification' -Ppostgres-tests '-Dtest.database.url=jdbc:postgresql://127.0.0.1:<port>/t15_tests' '-Dtest.database.username=t15' '-Dtest.database.password=<synthetic-password>' clean verify
 
 Python regeneration used src/test/reference/generate_reviewer_support.py with
 explicit --reference and --output under target. Runtime used the README helper,

@@ -109,10 +109,16 @@ The [TA manual](../README.md) provides runnable examples. These confirmed restri
 - Register roster/schedule and mark presenter absence before reviewers submit.
 - Finish submissions/replacements before concluding the class. Repeated full
   conclusion is supported only before any TA override.
+- Conclude weeks chronologically during normal operation. If a week must be
+  concluded late, that week's grades use attendance through that week. Current
+  reviewer eligibility uses attendance through the latest graded week. A later
+  week's stored grades are kept as recorded.
 - Review comments and apply eligible overrides after full grading. **Do not run
   full conclusion/reviewer grading again after an override.** Use presenter-only
   recalculation if needed; it preserves final reviewer results.
-- Approve genuine absence/leave corrections within that week. **Do not mark a
+- Approve genuine absence/leave corrections within that week. A correction to
+  an older recorded absence updates that week's grade and recalculates live
+  eligibility using the latest graded week. **Do not mark a
   valid-ballot reviewer absent or approve leave for that same week.** No ballot
   withdrawal or peer-recalculation policy is provided for that unsupported sequence.
 - Do not submit late appeals after the week has passed. TA procedure enforces

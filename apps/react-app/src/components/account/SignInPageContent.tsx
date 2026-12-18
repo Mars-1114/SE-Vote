@@ -19,7 +19,7 @@ const items = [
     {
         icon: <LockResetIcon sx={{ color: 'text.secondary' }} />,
         title: '更改密碼',
-        description: '為保護個人權益以及學分安全，首次登入後請更改密碼。',
+        description: '首次登入或重設密碼後，須先更改密碼並重新登入，才能投票或點名。',
     },
     {
         icon: <ManageSearchIcon sx={{ color: 'text.secondary' }} />,

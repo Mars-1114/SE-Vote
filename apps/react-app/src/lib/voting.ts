@@ -1,27 +1,31 @@
 import type { WeeklyContext } from '../types/presenter.ts';
-export interface BallotDraft { bestPresenterId: string | null; worstPresenterId: string | null; comment: string; step: number; baseTimestamp: string | null }
+export interface BallotDraft { bestPresenterId: string | null; worstPresenterId: string | null; comment: string; step: number; baseSubmission: string | null }
 export const DRAFT_PREFIX = 'vote-draft:v1:';
 export function draftKey(c: WeeklyContext) { return DRAFT_PREFIX + JSON.stringify([c.reviewer.reviewerId, c.week, c.mode]); }
 export function contextKey(c: WeeklyContext) { return draftKey(c) + JSON.stringify(c.presenters.map(p => p.presenterId).sort()); }
 export function initialDraft(c: WeeklyContext): BallotDraft {
-  return { bestPresenterId: c.submission?.bestPresenterId ?? null, worstPresenterId: c.submission?.worstPresenterId ?? null,
-    comment: c.submission?.comment ?? '', step: 0, baseTimestamp: c.submission?.submissionDateTime ?? null };
+  const saved = c.submission;
+  return { bestPresenterId: saved?.bestPresenterId ?? null, worstPresenterId: saved?.worstPresenterId ?? null,
+    comment: saved?.comment ?? '', step: 0,
+    baseSubmission: saved ? JSON.stringify([saved.submissionDateTime, saved.bestPresenterId, saved.worstPresenterId, saved.comment]) : null };
 }
-export function restoreDraft(c: WeeklyContext, raw: string | null): BallotDraft {
-  const fallback = initialDraft(c);
-  if (!raw || !c.canSubmit) return fallback;
+export function restoreDraft(c: WeeklyContext, raw: string | null): BallotDraft | null {
+  if (!raw || !c.canSubmit) return null;
   try {
     const d = JSON.parse(raw);
+    const { baseSubmission } = initialDraft(c);
+    // Old drafts are verifiable only if they began before the first server save.
+    const draftBase = d.baseSubmission === undefined && d.baseTimestamp === null ? null : d.baseSubmission;
     const ids = new Set(c.presenters.map(p => p.presenterId));
-    if (d.baseTimestamp !== fallback.baseTimestamp || typeof d.comment !== 'string' || d.comment.length > 200 ||
-      !Number.isInteger(d.step) || d.step < 0 || d.step > (c.mode === 'VOTING' ? 2 : 1)) return fallback;
+    if (draftBase !== baseSubmission || typeof d.comment !== 'string' || d.comment.length > 200 ||
+      !Number.isInteger(d.step) || d.step < 0 || d.step > (c.mode === 'VOTING' ? 2 : 1)) return null;
     if (c.mode === 'VOTING') {
       if ((d.bestPresenterId !== null && !ids.has(d.bestPresenterId)) ||
         (d.worstPresenterId !== null && !ids.has(d.worstPresenterId)) ||
-        (d.bestPresenterId !== null && d.bestPresenterId === d.worstPresenterId)) return fallback;
-    } else if (d.bestPresenterId !== null || d.worstPresenterId !== null) return fallback;
-    return { bestPresenterId: d.bestPresenterId, worstPresenterId: d.worstPresenterId, comment: d.comment, step: d.step, baseTimestamp: d.baseTimestamp };
-  } catch { return fallback; }
+        (d.bestPresenterId !== null && d.bestPresenterId === d.worstPresenterId)) return null;
+    } else if (d.bestPresenterId !== null || d.worstPresenterId !== null) return null;
+    return { bestPresenterId: d.bestPresenterId, worstPresenterId: d.worstPresenterId, comment: d.comment, step: d.step, baseSubmission };
+  } catch { return null; }
 }
 export function ballotError(c: WeeklyContext, d: BallotDraft): string | null {
   if (!c.canSubmit) return '本週無法送出，請重新載入本週資料。';

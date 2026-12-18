@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.isslab.se_form_backend.persistence.repository.*;
 import com.isslab.se_form_backend.security.JwtUtil;
 import com.isslab.se_form_backend.security.property.AdminAuthProperties;
+import com.isslab.se_form_backend.security.service.StudentUserDetailsService.ReviewerDetails;
 import com.isslab.se_form_backend.web.account.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.*;
@@ -11,7 +12,6 @@ import org.springframework.security.core.*;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 @RestController
@@ -33,20 +33,22 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public Map<String, String> login(@RequestBody JsonNode body) {
+    public LoginResponse login(@RequestBody JsonNode body) {
         AccountInputs.object(body, "username", "password");
         String username = AccountInputs.string(body, "username");
         String password = AccountInputs.string(body, "password");
         // The configured administrator has no dependency on a student record.
         if (Objects.equals(admin.getUsername(), username)) {
             if (Objects.equals(admin.getPassword(), password)) {
-                return Map.of("token", jwt.generateAdminToken(username));
+                return new LoginResponse(jwt.generateAdminToken(username), false);
             }
             throw unauthenticated();
         }
         try {
-            manager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
-            return Map.of("token", jwt.generateToken(username));
+            var authenticated = manager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
+            var reviewer = (ReviewerDetails) authenticated.getPrincipal();
+            return new LoginResponse(jwt.generateToken(reviewer.getUsername(), reviewer.credentialVersion()),
+                    reviewer.mustChangePassword());
         } catch (AuthenticationException ex) {
             throw unauthenticated();
         }
@@ -57,13 +59,13 @@ public class AuthController {
         var roles = auth.getAuthorities().stream().map(GrantedAuthority::getAuthority)
                 .map(role -> role.startsWith("ROLE_") ? role.substring(5) : role).sorted().toList();
         if (roles.contains("ADMIN")) {
-            return new MeResponse(auth.getName(), roles, null, null, null, null);
+            return new MeResponse(auth.getName(), roles, null, null, null, null, false);
         }
         var student = students.findById(auth.getName()).orElseThrow(this::forbidden);
         var reviewer = reviewers.findById(auth.getName()).orElseThrow(this::forbidden);
-        if (!roles.contains("USER") || !student.getClassType()) throw forbidden();
+        if (!student.getClassType()) throw forbidden();
         return new MeResponse(auth.getName(), roles, student.getStudentId(), student.getName(),
-                student.getClassType(), reviewer.getIsQualified());
+                student.getClassType(), reviewer.getIsQualified(), reviewer.isMustChangePassword());
     }
 
     private AccountProblem unauthenticated() {
@@ -74,6 +76,7 @@ public class AuthController {
         return new AccountProblem(HttpStatus.FORBIDDEN, "FORBIDDEN", "Reviewer account required.");
     }
 
+    public record LoginResponse(String token, boolean mustChangePassword) { }
     public record MeResponse(String username, List<String> roles, String studentId, String name,
-                             Boolean classType, Boolean isQualified) { }
+                             Boolean classType, Boolean isQualified, boolean mustChangePassword) { }
 }

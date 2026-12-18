@@ -71,19 +71,24 @@ class AttendanceIT {
     String admin;
     String token;
 
+    private String reviewerToken(String id) {
+        var versions = jdbc.queryForList("select credential_version from reviewer where reviewer_id=?", java.util.UUID.class, id);
+        return jwt.generateToken(id, versions.isEmpty() ? java.util.UUID.randomUUID() : versions.getFirst());
+    }
+
     @BeforeEach
     void fixtures() {
         assertThat(jdbc.queryForObject("select current_schema()", String.class)).isEqualTo("t06_attendance");
         jdbc.execute("TRUNCATE form_submission,reviewer_grade,presenter_grade,absence,presenter,reviewer,student");
         for (String id : List.of("R01", "R02")) {
             student(id, true);
-            jdbc.update("insert into reviewer(reviewer_id,password_hashed,is_qualified) values (?, ?, true)", id, encoder.encode("000000"));
+            jdbc.update("insert into reviewer(reviewer_id,password_hashed,is_qualified,must_change_password) values (?, ?, true, false)", id, encoder.encode("000000"));
         }
         student("P01", false);
         student("P02", false);
         schedule(14, 2);
         admin = jwt.generateAdminToken("t06-admin");
-        token = jwt.generateToken("R01");
+        token = reviewerToken("R01");
     }
 
     void student(String id, boolean daytime) {
@@ -103,7 +108,7 @@ class AttendanceIT {
     }
 
     void submit(String id, int week) throws Exception {
-        mvc.perform(put("/api/weeks/" + week + "/submission").header("Authorization", "Bearer " + jwt.generateToken(id))
+        mvc.perform(put("/api/weeks/" + week + "/submission").header("Authorization", "Bearer " + reviewerToken(id))
                 .contentType("application/json").content("{\"bestPresenterId\":\"P01\",\"worstPresenterId\":\"P02\"}"))
                 .andExpect(status().isOk());
     }

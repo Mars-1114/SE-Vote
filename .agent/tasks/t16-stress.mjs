@@ -14,6 +14,7 @@ const preceding={soak:'prepare',recovery:'soak',finish:'recovery'}[phase];
 if(preceding && !JSON.parse(fs.readFileSync(path.join(output,`${preceding}-results.json`))).passed)throw Error('Previous phase did not pass.');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const id=i=>`116502${String(i).padStart(3,'0')}`, presenter=i=>`11655200${i}`;
+const initialPassword='000000', fixturePassword=i=>`t16-synthetic-reviewer-${i}`;
 const records=[],assertions=[],samples=[],bursts=[], tokens=new Map(),acknowledged=new Map();
 const sessionFile=path.join(root,'sessions.local.json');
 if (fs.existsSync(sessionFile)) for(const [k,v] of Object.entries(JSON.parse(fs.readFileSync(sessionFile)))) tokens.set(k,v);
@@ -108,9 +109,21 @@ try{
   const roster='studentId,name,classType,email\r\n'+everyone.map(i=>`${id(i)},壓力測試${i},true,r${i}@example.invalid\r\n`).join('')+Array.from({length:4},(_,i)=>`${presenter(i+1)},測試報告者${i+1},false,p${i+1}@example.invalid\r\n`).join('');
   const form=new FormData();form.append('file',new Blob([roster],{type:'text/csv'}),'t16-synthetic-roster.csv');
   const imported=await request('setup','POST','/api/students/import',form,'admin',201);check(imported?.reviewersCreated===200,'200 reviewers imported through API');
+  const probe=await request('setup','POST','/api/auth/login',{username:id(1),password:initialPassword},'anonymous');
+  check(!!probe?.token,'first-login capability check');
+  const requiresActivation=probe.mustChangePassword===true;
+  if(requiresActivation){
+   await batch('activation',everyone,50,async i=>{
+    const login=await request('activation','POST','/api/auth/login',{username:id(i),password:initialPassword},'anonymous');
+    check(login?.mustChangePassword===true,`initial credential is restricted for reviewer ${i}`);
+    tokens.set(id(i),login.token);
+    await request('activation','POST','/api/password/change',{oldPassword:initialPassword,newPassword:fixturePassword(i)},id(i),204);
+    tokens.delete(id(i));
+   });
+  }
   for(const concurrency of [50,100,200]){
    const group=`login-${concurrency}`;
-   await batch(group,everyone,concurrency,async i=>{const login=await request(group,'POST','/api/auth/login',{username:id(i),password:'000000'},'anonymous');if(login?.token)tokens.set(id(i),login.token);});
+   await batch(group,everyone,concurrency,async i=>{const login=await request(group,'POST','/api/auth/login',{username:id(i),password:requiresActivation?fixturePassword(i):initialPassword},'anonymous');if(login?.token)tokens.set(id(i),login.token);});
    check(everyone.every(i=>tokens.has(id(i))),`${group}: all identities authenticated`);
   }
   for(const [week,count,concurrency] of [[2,2,50],[3,3,100],[1,4,200]]){

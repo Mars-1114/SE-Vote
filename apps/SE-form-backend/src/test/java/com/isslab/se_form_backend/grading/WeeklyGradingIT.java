@@ -120,6 +120,26 @@ class WeeklyGradingIT {
         assertThat(absences.count()).isZero();
     }
 
+    @Test void lateConclusionRecomputesHistoricalGradesWithoutRestoringCurrentEligibility() {
+        reviewer("late");
+        schedule(15, 1);
+        grading.conclude(14);
+        grading.conclude(15);
+        var laterGrades = reviewerSnapshot(15);
+        assertThat(reviewerGrade("late", 15).getGrade()).isEqualTo(0);
+        assertThat(reviewers.findById("late").orElseThrow().getIsQualified()).isFalse();
+
+        grading.conclude(14);
+        assertThat(reviewerGrade("late", 14).getGrade()).isEqualTo(75);
+        assertThat(reviewerSnapshot(15)).isEqualTo(laterGrades);
+        assertThat(reviewers.findById("late").orElseThrow().getIsQualified()).isFalse();
+
+        grading.approveLeave("late", 14);
+        assertThat(reviewerGrade("late", 14).getGrade()).isNull();
+        assertThat(reviewerSnapshot(15)).isEqualTo(laterGrades);
+        assertThat(reviewers.findById("late").orElseThrow().getIsQualified()).isTrue();
+    }
+
     @Test void directReviewerPrecedenceAndEligiblePeerPopulationAreAppliedBeforeSupport() {
         reviewer("first");
         reviewer("second"); absence("second", 13, false);

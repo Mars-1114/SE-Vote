@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormLabel from '@mui/material/FormLabel';
@@ -26,11 +26,12 @@ import {useEffect} from "react";
 
 export default function SignInCard() {
     const navigate = useNavigate();
+    const { state } = useLocation();
     const [usernameError, setUsernameError] = React.useState(false);
     const [usernameErrorMessage, setUsernameErrorMessage] = React.useState('');
     const [passwordError, setPasswordError] = React.useState(false);
     const [passwordErrorMessage, setPasswordErrorMessage] = React.useState('');
-    const [open, setOpen] = React.useState(false);
+    const [open, setOpen] = React.useState(state?.showPasswordHelp === true);
 
     useEffect(() => {
         getTAEmail();
@@ -97,14 +98,12 @@ export default function SignInCard() {
         const password = data.get('password') as string;
 
         try {
-            const res = await api.post('/api/auth/login', {username, password});
-            // localStorage.setItem('token', res.data.token);
-            setToken(res.data.token);
+            const res = await api.post<{token: string; mustChangePassword: boolean}>('/api/auth/login', {username, password});
+            setToken(res.data.token, res.data.mustChangePassword);
             const me = await api.get('/api/auth/me');
-            // localStorage.setItem('name', me.data.name);
             setName(me.data.name ?? me.data.username);
 
-            navigate(ROUTES.FORM);
+            navigate(res.data.mustChangePassword ? ROUTES.CHANGE_PASSWORD : ROUTES.FORM, { replace: true });
         } catch (error) {
             logout();
             setLoginError(apiError(error));

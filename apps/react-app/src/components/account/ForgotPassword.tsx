@@ -30,7 +30,7 @@ export default function ForgotPassword({ open, handleClose, email }: ForgotPassw
                 sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%' }}
             >
                 <DialogContentText>
-                    請聯絡助教協助重設密碼：
+                    請使用名冊上的電子郵件信箱聯絡助教，註明學號。助教確認帳號歸屬後會協助重設密碼：
                     {email}
                 </DialogContentText>
             </DialogContent>

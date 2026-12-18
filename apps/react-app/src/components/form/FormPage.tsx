@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import api, { apiError } from '../../lib/axios';
 import { useAuth } from '../../context/AuthContext';
 import { useWeeklyContext } from '../../hook/useWeeklyContext';
-import { ballotError, contextKey, draftKey, restoreDraft, submissionPayload, type BallotDraft } from '../../lib/voting';
+import { ballotError, contextKey, draftKey, initialDraft, restoreDraft, submissionPayload, type BallotDraft } from '../../lib/voting';
 import type { Submission, WeeklyContext } from '../../types/presenter';
 import { ROUTES } from '../../constants/routes';
 import ColorModeSelect from '../../shared-theme/ColorModeSelect';
@@ -16,16 +16,15 @@ import Info from './Info';
 import InfoMobile from './InfoMobile';
 function readDraft(context: WeeklyContext) {
   try { return restoreDraft(context, sessionStorage.getItem(draftKey(context))); }
-  catch { return restoreDraft(context, null); }
+  catch { return null; }
 }
 function BallotEditor({ context, invalidate }: { context: WeeklyContext; invalidate: (message: string) => void }) {
-  const [draft, setDraft] = useState(() => readDraft(context));
+  const [restored] = useState(() => readDraft(context));
+  const [draft, setDraft] = useState(() => restored ?? initialDraft(context));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<Submission | null>(context.submission);
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(!context.submission || (() => {
-    try { return sessionStorage.getItem(draftKey(context)) !== null; } catch { return false; }
-  })());
+  const [editing, setEditing] = useState(!context.submission || restored !== null);
   const mounted = useRef(true);
   const { logout } = useAuth();
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -44,7 +43,7 @@ function BallotEditor({ context, invalidate }: { context: WeeklyContext; invalid
       if (!mounted.current) return;
       try { sessionStorage.removeItem(draftKey(context)); } catch { /* Storage is optional. */ }
       setSaved(response.data);
-      setDraft(current => ({ ...current, baseTimestamp: response.data.submissionDateTime }));
+      setDraft(current => ({ ...initialDraft({ ...context, submission: response.data }), step: current.step }));
       setEditing(false);
     } catch (failure) {
       if (!mounted.current) return;

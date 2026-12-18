@@ -166,7 +166,21 @@ PowerShell 7.5+, Docker and Python. Run from the repository root. The environmen
 helper refuses to overwrite an existing evidence run; archive its output first
 before attempting a new fresh run. Pass `-Image` to select a rebuilt image.
 
+Use the maintainer-provided `docs/revised_support.py`, or set
+`SEVOTE_T16_REFERENCE` to another local copy of the original T16 reference.
+The SHA-256 must match `referenceSha256` in the tracked acceptance results.
+
 ```powershell
+$reference = $env:SEVOTE_T16_REFERENCE
+if (-not $reference) { $reference = './docs/revised_support.py' }
+if (-not (Test-Path -LiteralPath $reference -PathType Leaf)) {
+    throw 'Place the original in docs/revised_support.py or set SEVOTE_T16_REFERENCE.'
+}
+$expected = (Get-Content -Raw .agent/tasks/t16-acceptance-results.json | ConvertFrom-Json).referenceSha256
+if ((Get-FileHash -LiteralPath $reference -Algorithm SHA256).Hash -ine $expected) {
+    throw 'The reference does not match the recorded T16 SHA-256.'
+}
+
 & ./.agent/tasks/t16-environment.ps1 -Phase Setup -Image se-vote:t15
 node .agent/tasks/t16-stress.mjs prepare
 node .agent/tasks/t16-stress.mjs soak
@@ -175,13 +189,21 @@ Copy-Item -LiteralPath "$runtime/output/week-1-submissions.json" -Destination "$
 node .agent/tasks/t16-stress.mjs recovery
 node .agent/tasks/t16-stress.mjs finish
 & ./.agent/tasks/t16-environment.ps1 -Phase Cleanup
-py .agent/tasks/t16-verify.py --reference 'C:/Users/Mars/Desktop/軟工助教/outlier detection/revised_result/revised_support.py'
+py .agent/tasks/t16-verify.py --reference $reference
 ```
 
 Each command must succeed before the next. Recreate the browser walkthrough
-during the soak and save its actual observations to `output/browser-evidence.json`;
-the independent verifier requires that evidence and does not fabricate a browser
-pass. The harness rejects phase replay to prevent overwriting evidence or
+during the soak and save its actual observations as a JSON object in
+`output/browser-evidence.json`. The verifier requires the Boolean fields
+`passed` and `duringSoak` to be true for a successful full run. Record the tested
+`origin`, synthetic `reviewerId`, ISO 8601 `observedAt`, and a `checks` array
+covering sign-in, choices, draft restoration, save and reload of the latest
+server result. Include a `limitations` array for any untested behavior.
+On a T17 build, the harness completes first-login password changes before the
+timed login scenarios. Use the activated synthetic credentials for the browser
+walkthrough. Reviewer `116502001` uses the fixture password
+`t16-synthetic-reviewer-1`.
+The harness rejects phase replay to prevent overwriting evidence or
 accidentally concluding a week again after overrides. Session tokens are held
 only in ignored `sessions.local.json`; the cleanup helper removes that file.
 

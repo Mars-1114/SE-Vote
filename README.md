@@ -126,7 +126,8 @@ Open-TaSession 實際呼叫 POST /api/auth/login，JSON 欄位為 username、pas
 
 ### 名單與帳號
 
-日間學生 classType=true，匯入時自動建立合格 Reviewer，預設密碼 **000000**，資料庫只存 BCrypt 雜湊。
+日間學生 classType=true，匯入時自動建立合格 Reviewer，初始密碼為 **000000**，資料庫只存 BCrypt 雜湊。
+評分者首次登入必須更改密碼，使用新密碼重新登入後才能投票或點名。
 在職專班 classType=false，供報告者登記，不建立 Reviewer，也不能以報告者身分登入投票。
 
 CSV 必須為 UTF-8（可有 BOM），表頭順序固定如下，布林值使用小寫 true／false：
@@ -162,7 +163,8 @@ Invoke-TaApi -Session $ta -Method DELETE -Path '/api/students/00123' -ExpectedSt
 
 刪除不是失格處理方式。缺席、請假與資格由每週流程維護，不得刪除已有課程紀錄的學生。
 
-評分者自己改密碼；學生忘記密碼時，助教只能將該評分者重設為預設值：
+評分者自行更改密碼。忘記密碼時，請學生用名冊上的信箱寄信給助教並註明學號。
+助教確認帳號歸屬後，設定個別的暫用密碼，並私下提供給學生。學生登入後須再更改密碼。
 
 ```powershell
 $reviewerCredential = Get-Credential -Message '請輸入評分者學號與目前密碼'
@@ -174,12 +176,21 @@ Invoke-TaApi -Session $reviewer -Method POST -Path '/api/password/change' -Expec
     oldPassword=$reviewerCredential.GetNetworkCredential().Password
     newPassword=$newCredential.GetNetworkCredential().Password
 }
-# 需要助教協助重設時才執行；不會恢復已失去的資格，也不會清除成績。
-Invoke-TaApi -Session $ta -Method POST -Path '/api/password/reset' -ExpectedStatus 204 -Body @{studentId=$reviewerCredential.UserName}
+$reviewer = Open-TaSession -BaseUri $baseUri -Credential $newCredential
+
+# 確認帳號歸屬後才執行重設。學生下次登入後須變更暫用密碼。
+$resetStudentId = Read-Host -Prompt '已確認帳號歸屬的學生學號'
+$temporaryPassword = Read-Host -Prompt '為該學生設定的個別暫用密碼' -AsSecureString
+$temporaryCredential = [pscredential]::new($resetStudentId, $temporaryPassword)
+Invoke-TaApi -Session $ta -Method POST -Path '/api/password/reset' -ExpectedStatus 204 -Body @{
+    studentId=$resetStudentId
+    temporaryPassword=$temporaryCredential.GetNetworkCredential().Password
+}
 ```
 
 新密碼至少六個字元且不超過 BCrypt 的 72-byte UTF-8 上限。兩個密碼 API 成功皆為 204、沒有回應內容；
 不會修改設定檔中的助教密碼。請勿把真實密碼或權杖放進範例檔案。
+更改或重設密碼會使該評分者的既有登入權杖失效。重設保留評分資格與成績。
 
 ## 4. 課前：報告名單與報告者缺席
 
@@ -312,6 +323,7 @@ delta=max(0, presenter-target − max(原始報告者分數))，每位有效報�
 
 回應 summary 的 RowsWritten 是該次寫入／取代的結果筆數，即使值未變也可能計入。
 **尚未做助教覆寫前**，輸入不變的重複結算不會重複新增缺席或把第一次缺席誤算為兩次。
+遇到特殊狀況可補結算舊週次。該週成績依當週的缺席紀錄計算，目前評分資格則依最新已結算週次計算；後續週次已寫入的成績維持原值。
 重複回傳 reviewerAbsencesCreated=0 也不代表所有人出席，而是沒有新增的缺席列。
 
 ## 7. 當週核准請假與合規覆寫
@@ -381,6 +393,7 @@ foreach ($kind in @('reviewer-grades','presenter-grades','submissions','votes','
 相對路徑接在該類根目錄之後，rowCount 不包含表頭。相同秒重匯會得到不同檔案，不附加到前一個檔案。
 
 檔案為 UTF-8 無 BOM、逗號分隔、CRLF 記錄分隔；引號與多行留言會正確跳脫並完整保留。
+在 Excel 查看留言時，請用「資料 → 從文字/CSV」匯入，並將欄位設為文字。使用 Google 試算表時，請用「檔案 → 匯入」，並取消勾選自動轉換文字為數字、日期和公式的選項。實際操作請見 [匯出說明](docs/exports.md#csv-semantics)。
 NULL 的 grade／support／選項是**空欄位**，不是文字 NULL、0 或 NaN。
 非 NULL 成績只在顯示／匯出時由未捨入原值做一次一位小數 HALF_UP：
 88.25→88.3、88.24→88.2、88.249→88.2；不改儲存值或計算用值。

@@ -46,6 +46,11 @@ class WeeklyAdminApiIT {
     @Autowired PasswordEncoder encoder;
     @Autowired org.springframework.core.env.ConfigurableEnvironment environment;
     String admin; String user;
+    private String reviewerToken(String id) {
+        var versions = jdbc.queryForList("select credential_version from reviewer where reviewer_id=?", java.util.UUID.class, id);
+        return jwt.generateToken(id, versions.isEmpty() ? java.util.UUID.randomUUID() : versions.getFirst());
+    }
+
     @BeforeEach void fixtures() {
         // Boot caches logging across test application contexts; apply this context's real configuration explicitly.
         assertThat(environment.getProperty("logging.file.path")).isEqualTo("target/t10-api-logs");
@@ -59,13 +64,13 @@ class WeeklyAdminApiIT {
         for (int i = 0; i < 61; i++) {
             String id = "R%03d".formatted(i);
             jdbc.update("insert into student(student_id,name,class_type,email) values (?,?,true,?)", id, "同學 " + id, id + "@example.edu");
-            jdbc.update("insert into reviewer(reviewer_id,password_hashed) values (?,?)", id, hash);
+            jdbc.update("insert into reviewer(reviewer_id,password_hashed,must_change_password) values (?,?,false)", id, hash);
         }
         for (int i = 1; i <= 6; i++) {
             String id = "P0" + i;
             jdbc.update("insert into student(student_id,name,class_type,email) values (?,?,false,?)", id, "報告者 " + id, id + "@example.edu");
         }
-        admin = jwt.generateAdminToken("助教"); user = jwt.generateToken("R000");
+        admin = jwt.generateAdminToken("助教"); user = reviewerToken("R000");
     }
     ResultActions put(String route, String body, String token) throws Exception {
         var request = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(route).header("Authorization", "Bearer " + token);

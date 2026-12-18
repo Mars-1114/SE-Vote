@@ -1,5 +1,6 @@
 #requires -Version 7.5
 # Dot-source this file. It defines helpers only; it sends no request by itself.
+Import-Module Microsoft.PowerShell.Utility
 $script:TaWebSession = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
 $script:TaApiTrace = [Collections.Generic.List[object]]::new()
 
@@ -53,5 +54,5 @@ function Open-TaSession {
         password = $Credential.GetNetworkCredential().Password
     }
     # Store only the returned token; never write the credential/token into the request trace.
-    return [pscustomobject]@{ BaseUri=$BaseUri; Token=$login.token }
+    return [pscustomobject]@{ BaseUri=$BaseUri; Token=$login.token; MustChangePassword=($login.mustChangePassword -eq $true) }
 }

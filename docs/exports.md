@@ -58,6 +58,31 @@ Nullable supports, grades and presenter choices are empty unquoted fields.
 An empty comment is textual emptiness, not an absent submission. IDs remain
 textual, including leading zeros; import ID columns as text in spreadsheet tools.
 
+Review student comments as text. From PowerShell, set `$submissionsCsv` to the
+path returned by the submissions export and read it with:
+
+```powershell
+Import-Csv -LiteralPath $submissionsCsv -Encoding utf8 |
+    Format-List reviewerId, comment, submissionDateTime
+```
+
+For Excel, open a blank workbook and select **Data > From Text/CSV**. Choose
+the submissions CSV, set file origin to **65001: Unicode (UTF-8)** and delimiter
+to **Comma**, and choose **Do not detect data types**. If that option is absent,
+select **Transform Data**, remove the automatically added **Changed Type** step,
+and explicitly set all columns to **Text** before **Close & Load**. Keep this
+review copy as an Excel workbook if you need to save it. The system export
+remains CSV.
+
+In Google Sheets, use **File > Import > Upload** and select the submissions CSV.
+Choose **Comma** as the separator, clear **Convert text to numbers, dates, and
+formulas**, and select **Import data**. [Google Sheets CSV import walkthrough](https://help.loyverse.com/help/how-open-csv-file-google-sheets).
+
+Try a synthetic submission first. Confirm that `=1+1` displays as literal text,
+a leading-zero reviewer ID keeps its zeros, and a multiline comment with commas
+and quotes stays in one cell. In Excel, use **Data > From Text/CSV** each time to
+keep student comments as text. [Microsoft Power Query data types](https://support.microsoft.com/en-us/excel/add-or-change-data-types-power-query).
+
 Non-null grades are formatted once from their original stored double using
 BigDecimal.valueOf(value).setScale(1, HALF_UP). Every grade has exactly one
 fractional digit: 88.25 becomes 88.3, 88.24 becomes 88.2, and 88.249 becomes 88.2.

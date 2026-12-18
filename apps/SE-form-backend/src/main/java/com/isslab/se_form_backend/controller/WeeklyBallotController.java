@@ -8,6 +8,7 @@ import com.isslab.se_form_backend.web.ballot.BallotResponses.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/weeks/{week}")
@@ -27,7 +28,8 @@ public class WeeklyBallotController {
     @PutMapping("/submission")
     @PreAuthorize("hasRole('USER') and !hasRole('ADMIN')")
     public Submission submit(@PathVariable String week, @RequestBody JsonNode body, Authentication authentication) {
-        return ballots.submit(authentication.getName(), WeekInput.parse(week), BallotRequest.parse(body));
+        return ballots.submit(authentication.getName(), (UUID) authentication.getCredentials(),
+                WeekInput.parse(week), BallotRequest.parse(body));
     }
 
     @GetMapping("/submissions")

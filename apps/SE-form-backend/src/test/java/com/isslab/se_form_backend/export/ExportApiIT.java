@@ -63,6 +63,11 @@ class ExportApiIT {
     @Autowired MockMvc mvc; @Autowired JdbcTemplate jdbc; @Autowired JwtUtil jwt; @Autowired ObjectMapper mapper;
     @Autowired org.springframework.core.env.ConfigurableEnvironment environment;
     String admin; String reviewer;
+    private String reviewerToken(String id) {
+        var versions = jdbc.queryForList("select credential_version from reviewer where reviewer_id=?", java.util.UUID.class, id);
+        return jwt.generateToken(id, versions.isEmpty() ? java.util.UUID.randomUUID() : versions.getFirst());
+    }
+
     @BeforeEach void fixtures() throws Exception {
         var logging = org.springframework.boot.logging.LoggingSystem.get(getClass().getClassLoader());
         logging.cleanUp(); logging.beforeInitialize();
@@ -80,12 +85,12 @@ class ExportApiIT {
             String id = "P0" + i;
             jdbc.update("insert into student values (?, ?,false,?)", id, "報告者 " + id, id + "@example.invalid");
         }
-        admin = jwt.generateAdminToken("助教"); reviewer = jwt.generateToken("000");
+        admin = jwt.generateAdminToken("助教"); reviewer = reviewerToken("000");
     }
     void addReviewer(int i) {
         String id = "%03d".formatted(i);
         jdbc.update("insert into student values (?,?,true,?)", id, "同學 " + id, id + "@example.invalid");
-        jdbc.update("insert into reviewer(reviewer_id,password_hashed) values (?,'SECRET-hash-never-export')", id);
+        jdbc.update("insert into reviewer(reviewer_id,password_hashed,must_change_password) values (?,'SECRET-hash-never-export',false)", id);
     }
     void schedule(int week, int count) {
         for (int i = 1; i <= count; i++) jdbc.update("insert into presenter values (?,?,?)", "P0" + i, week, i);

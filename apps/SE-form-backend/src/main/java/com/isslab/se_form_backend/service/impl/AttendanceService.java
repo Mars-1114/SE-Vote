@@ -24,14 +24,17 @@ public class AttendanceService {
     private final AbsenceRepository absences;
     private final FormSubmissionRepository submissions;
     private final ClassParticipationService participation;
+    private final ReviewerGradeRepository reviewerGrades;
 
     public AttendanceService(PresenterRepository presenters, ReviewerRepository reviewers, AbsenceRepository absences,
-                             FormSubmissionRepository submissions, ClassParticipationService participation) {
+                             FormSubmissionRepository submissions, ClassParticipationService participation,
+                             ReviewerGradeRepository reviewerGrades) {
         this.presenters = presenters;
         this.reviewers = reviewers;
         this.absences = absences;
         this.submissions = submissions;
         this.participation = participation;
+        this.reviewerGrades = reviewerGrades;
     }
 
     @Transactional
@@ -59,6 +62,7 @@ public class AttendanceService {
 
         // Lock in a stable order, shared with ballot submission and leave approval.
         var roster = reviewers.findAllForAttendance();
+        int qualificationWeek = currentQualificationWeek(week);
         var present = submissions.findAllByWeekOrderByReviewerIdAsc(week).stream()
                 .map(row -> row.getReviewerId()).collect(Collectors.toSet());
         int created = 0;
@@ -66,7 +70,7 @@ public class AttendanceService {
         for (var reviewer : roster) {
             String id = reviewer.getReviewerId();
             if (!present.contains(id)) created += absences.insertUnexcusedIfMissing(id, week);
-            var qualification = recount(reviewer, week);
+            var qualification = recount(reviewer, week, qualificationWeek);
             var currentAbsence = absences.findById(new StudentWeekId(id, week)).map(Absence::from).orElse(null);
             results.add(new ReviewerAttendance(qualification, currentAbsence));
         }
@@ -84,15 +88,21 @@ public class AttendanceService {
         var absence = absences.findForApproval(studentId, week).orElseThrow(AccountProblem::notFound);
         absence.setLeave(true);
         absences.saveAndFlush(absence);
-        var qualification = reviewer.map(row -> recount(row, week)).orElse(null);
+        var qualification = reviewer.map(row -> recount(row, week, currentQualificationWeek(week))).orElse(null);
         reviewers.flush();
         return new LeaveApproval(Absence.from(absence), qualification);
     }
 
-    private Qualification recount(ReviewerEntity reviewer, int week) {
-        long count = absences.countByStudentIdAndLeaveFalseAndWeekLessThanEqual(reviewer.getReviewerId(), week);
-        boolean qualified = count < 2;
-        reviewer.setIsQualified(qualified);
-        return new Qualification(reviewer.getReviewerId(), qualified, count);
+    private int currentQualificationWeek(int week) {
+        return Math.max(week, reviewerGrades.latestGradedWeek().orElse(week));
+    }
+
+    private Qualification recount(ReviewerEntity reviewer, int week, int qualificationWeek) {
+        String id = reviewer.getReviewerId();
+        long count = absences.countByStudentIdAndLeaveFalseAndWeekLessThanEqual(id, week);
+        long currentCount = week == qualificationWeek ? count
+                : absences.countByStudentIdAndLeaveFalseAndWeekLessThanEqual(id, qualificationWeek);
+        reviewer.setIsQualified(currentCount < 2);
+        return new Qualification(id, count < 2, count);
     }
 }

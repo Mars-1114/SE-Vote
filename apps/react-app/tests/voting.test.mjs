@@ -33,18 +33,29 @@ test('restores valid unfinished selection and step; malformed storage falls back
   const c = context(), draft = { ...initialDraft(c), bestPresenterId: 'p0', step: 1, comment: '未完成' };
   assert.deepEqual(restoreDraft(c, JSON.stringify(draft)), draft);
   for (const raw of ['broken', 'null', '{}', JSON.stringify({ ...draft, step: 8 }), JSON.stringify({ ...draft, bestPresenterId: 'old' })])
-    assert.deepEqual(restoreDraft(c, raw), initialDraft(c));
+    assert.equal(restoreDraft(c, raw), null);
 });
 test('server submission supersedes stale draft; saved values restored without local draft', () => {
   const c = context(3, { submission: { bestPresenterId: 'p1', worstPresenterId: 'p2', comment: '已送出', submissionDateTime: '2026-12-15T10:00:00+08:00' } });
-  assert.equal(restoreDraft(c, null).comment, '已送出');
-  assert.deepEqual(restoreDraft(c, JSON.stringify(initialDraft(context()))), initialDraft(c));
+  assert.equal(initialDraft(c).comment, '已送出');
+  assert.equal(restoreDraft(c, null), null);
+  assert.equal(restoreDraft(c, JSON.stringify(initialDraft(context()))), null);
+});
+test('same-second server replacement supersedes the draft based on the previous save', () => {
+  const submission = { bestPresenterId: 'p1', worstPresenterId: 'p2', comment: 'first', submissionDateTime: '2026-12-15T10:00:00+08:00' };
+  const original = context(3, { submission });
+  const draft = { ...initialDraft(original), comment: 'unfinished', step: 2 };
+  assert.deepEqual(restoreDraft(original, JSON.stringify(draft)), draft);
+  for (const replacement of [{ comment: 'replacement' }, { bestPresenterId: 'p0' }]) {
+    const updated = context(3, { submission: { ...submission, ...replacement } });
+    assert.equal(restoreDraft(updated, JSON.stringify(draft)), null);
+  }
 });
 test('UTF-16 comment limit matches backend; null/non-string comments rejected', () => {
   const c = context(1, { mode: 'ROLL_CALL' }), d = initialDraft(c);
   assert.equal(ballotError(c, { ...d, comment: '😀'.repeat(100) }), null);
   assert.ok(ballotError(c, { ...d, comment: '😀'.repeat(101) }));
-  assert.deepEqual(restoreDraft(c, JSON.stringify({ ...d, comment: null })), d);
+  assert.equal(restoreDraft(c, JSON.stringify({ ...d, comment: null })), null);
 });
 test('mode switch and denial discard obsolete drafts; logout removes all drafts and legacy keys', () => {
   const values = new Map();

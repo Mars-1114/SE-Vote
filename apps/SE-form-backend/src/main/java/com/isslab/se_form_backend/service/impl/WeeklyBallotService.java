@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class WeeklyBallotService {
@@ -43,9 +44,12 @@ public class WeeklyBallotService {
     }
 
     @Transactional
-    public Submission submit(String reviewerId, int week, BallotRequest request) {
+    public Submission submit(String reviewerId, UUID credentialVersion, int week, BallotRequest request) {
         requireWeek(week);
         var reviewer = requireReviewer(reviewers.findByIdForUpdate(reviewerId).orElseThrow(WeeklyBallotService::forbidden));
+        if (reviewer.isMustChangePassword() || !reviewer.getCredentialVersion().equals(credentialVersion)) {
+            throw new AccountProblem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Authentication required.");
+        }
         if (!reviewer.getIsQualified()) {
             throw new AccountProblem(HttpStatus.FORBIDDEN, "REVIEWER_DISQUALIFIED", "Reviewer is disqualified.");
         }

@@ -78,7 +78,8 @@ class AccountApiIT {
   assertThat(encoder.matches("000000",hash)).isTrue();
   assertThat(hash).isNotEqualTo(reviewers.findById("0003").orElseThrow().getPasswordHashed());
   mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+login("0001","000000"))).andExpect(status().isOk())
-    .andExpect(jsonPath("$.roles[0]").value("USER")).andExpect(jsonPath("$.isQualified").value(true));
+    .andExpect(jsonPath("$.roles[0]").value("PASSWORD_CHANGE_REQUIRED"))
+    .andExpect(jsonPath("$.mustChangePassword").value(true)).andExpect(jsonPath("$.isQualified").value(true));
   mvc.perform(post("/api/auth/login").contentType("application/json").content("{\"username\":\"0002\",\"password\":\"000000\"}"))
     .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.error.code").value("UNAUTHENTICATED"));
  }
@@ -97,11 +98,25 @@ class AccountApiIT {
   change(token,"wrong","new-pass").andExpect(status().isUnauthorized());
   assertThat(reviewers.findById("r1").orElseThrow().getPasswordHashed()).isEqualTo(hash);
   change(token,"000000","short").andExpect(status().isBadRequest());
+  change(token,"000000","000000").andExpect(status().isBadRequest());
   change(token,"000000","密".repeat(25)).andExpect(status().isBadRequest());
   change(token,"000000","new-pass").andExpect(status().isNoContent());
-  mvc.perform(post("/api/password/reset").header("Authorization","Bearer "+admin).contentType("application/json").content("{\"studentId\":\"r1\"}"))
+  mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+token)).andExpect(status().isUnauthorized());
+  String activated = login("r1", "new-pass");
+  mvc.perform(post("/api/password/reset").header("Authorization","Bearer "+admin).contentType("application/json")
+    .content("{\"studentId\":\"r1\",\"temporaryPassword\":\"000000\"}")).andExpect(status().isBadRequest());
+  mvc.perform(post("/api/password/reset").header("Authorization","Bearer "+admin).contentType("application/json")
+    .content("{\"studentId\":\"r1\",\"temporaryPassword\":\"ta-issued-temporary\"}"))
     .andExpect(status().isNoContent());
-  login("r1","000000"); assertThat(reviewers.findById("r1").orElseThrow().getIsQualified()).isFalse();
+  mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+activated)).andExpect(status().isUnauthorized());
+  mvc.perform(post("/api/auth/login").contentType("application/json")
+    .content("{\"username\":\"r1\",\"password\":\"new-pass\"}")).andExpect(status().isUnauthorized());
+  String reset = login("r1", "ta-issued-temporary");
+  mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+reset))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.mustChangePassword").value(true));
+  change(reset, "ta-issued-temporary", "reviewer-chosen").andExpect(status().isNoContent());
+  login("r1", "reviewer-chosen");
+  assertThat(reviewers.findById("r1").orElseThrow().getIsQualified()).isFalse();
   assertThat(students.findById("r1").orElseThrow().getName()).isEqualTo("王同學");
  }
  @Test void rejectsUnauthenticatedAndUnauthorizedAccessWithEnvelope() throws Exception {
@@ -111,7 +126,24 @@ class AccountApiIT {
   mvc.perform(get("/api/students").header("Authorization","Bearer "+token)).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
   mvc.perform(post("/api/password/reset").header("Authorization","Bearer "+token).contentType("application/json").content("{\"studentId\":\"r1\"}")).andExpect(status().isForbidden());
   change(admin,"t04-admin-only","new-pass").andExpect(status().isForbidden());
-  mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+jwt.generateToken("missing"))).andExpect(status().isForbidden());
+  mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+jwt.generateToken("missing", java.util.UUID.randomUUID())))
+    .andExpect(status().isUnauthorized());
+ }
+ @Test void importedReviewerMustChangePasswordBeforeVotingOrReadingContext() throws Exception {
+  upload("studentId,name,classType,email\nr1,Reviewer,true,r1@example.edu\np1,Presenter,false,p1@example.edu\n")
+    .andExpect(status().isCreated());
+  jdbc.update("insert into presenter(presenter_id,week,present_order) values ('p1',1,1)");
+  String initial = login("r1", "000000");
+  mvc.perform(get("/api/weeks/1/context").header("Authorization","Bearer "+initial)).andExpect(status().isForbidden());
+  var ballot = "{\"bestPresenterId\":null,\"worstPresenterId\":null,\"comment\":\"attended\"}";
+  mvc.perform(put("/api/weeks/1/submission").header("Authorization","Bearer "+initial).contentType("application/json")
+    .content(ballot)).andExpect(status().isForbidden());
+  change(initial, "000000", "reviewer-chosen").andExpect(status().isNoContent());
+  String activated = login("r1", "reviewer-chosen");
+  mvc.perform(get("/api/weeks/1/context").header("Authorization","Bearer "+activated))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.canSubmit").value(true));
+  mvc.perform(put("/api/weeks/1/submission").header("Authorization","Bearer "+activated).contentType("application/json")
+    .content(ballot)).andExpect(status().isOk());
  }
  @Test void strictJsonRejectsCoercionUnknownAndReadOnlyFields() throws Exception {
   for(String body:java.util.List.of("{\"studentId\":1,\"name\":\"A\",\"classType\":true,\"email\":\"a\"}",
@@ -194,7 +226,8 @@ class AccountApiIT {
  }
  @Test void missingUploadAndResetTargetReturnClientErrors() throws Exception {
   mvc.perform(multipart("/api/students/import").header("Authorization","Bearer "+admin)).andExpect(status().isBadRequest());
-  mvc.perform(post("/api/password/reset").header("Authorization","Bearer "+admin).contentType("application/json").content("{\"studentId\":\"missing\"}"))
+  mvc.perform(post("/api/password/reset").header("Authorization","Bearer "+admin).contentType("application/json")
+    .content("{\"studentId\":\"missing\",\"temporaryPassword\":\"test-temporary\"}"))
     .andExpect(status().isNotFound());
  }
 }

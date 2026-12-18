@@ -252,7 +252,8 @@ The mounted configuration contains your own connection/credential settings;
 building the image never reads or edits it. To replace the image's default
 command, supply the explicit external config location and container bind/port
 arguments together. The image serves /, /form, /form/, /user/password/change and
-/user/password/reset as SPA routes. Missing assets and unknown APIs retain their
+/user/password/reset as SPA routes. The reset URL opens the TA contact guidance
+on the sign-in page. Missing assets and unknown APIs retain their
 normal errors, and /api/** remains authenticated. The browser's API calls use the
 same origin as the served frontend.
 

@@ -52,8 +52,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtAuthFilter jwtAuthFilter(JwtUtil jwtUtil){
-        return new JwtAuthFilter(jwtUtil);
+    public JwtAuthFilter jwtAuthFilter(JwtUtil jwtUtil, ReviewerRepository reviewers){
+        return new JwtAuthFilter(jwtUtil, reviewers);
     }
 
     @Bean
@@ -94,7 +94,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/info/semester").permitAll()          // 登入頁顯示設定的學期年份
 
                         // 其他 API 需要認證
-                        .requestMatchers("/api/**").authenticated()
+                        .requestMatchers("/api/auth/me", "/api/password/change").authenticated()
+                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "USER")
 
                         // 其他所有請求都允許（給前端路由處理）
                         .anyRequest().permitAll()

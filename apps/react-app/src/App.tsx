@@ -1,11 +1,10 @@
 import React from 'react'
 import SignIn from "./components/account/SignIn.tsx";
-import {Route, Routes } from 'react-router-dom';
+import {Navigate, Route, Routes } from 'react-router-dom';
 import ChangePassword from "./components/account/ChangePassword.tsx";
 import FormPage from "./components/form/FormPage.tsx";
 import ProtectedRoute from './components/common/ProtectedRoute.tsx';
 import {ROUTES} from "./constants/routes.ts";
-import ResetPassword from "./components/account/ResetPassword.tsx";
 import ProtectedLayout from "./components/ProtectedLayout.tsx";
 import RootLayout from "./components/RootLayout.tsx";
 import AppTheme from "./shared-theme/AppTheme.tsx";
@@ -20,7 +19,7 @@ const App: React.FC = () => {
             <Routes>
                 <Route element={<RootLayout/>}>
                     <Route path={ROUTES.SIGN_IN} element={<SignIn/>}/>
-                    <Route path={ROUTES.RESET_PASSWORD} element={<ResetPassword/>}/>
+                    <Route path={ROUTES.RESET_PASSWORD} element={<Navigate to={ROUTES.SIGN_IN} replace state={{ showPasswordHelp: true }}/>}/>
 
                     <Route element={<ProtectedLayout />}>
                         <Route path={ROUTES.CHANGE_PASSWORD} element={<ChangePassword/>}/>
